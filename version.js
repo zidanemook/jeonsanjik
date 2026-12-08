@@ -1,1 +1,1 @@
-globalThis.APP_BUILD='chagog-v500-must-rewrite';
+globalThis.APP_BUILD='chagog-v501-sec-summary';

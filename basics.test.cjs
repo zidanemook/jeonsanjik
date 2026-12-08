@@ -39,6 +39,16 @@ for(const [id,total,questions]of WHY_KO456){const terms=B.box(id).terms;
  assert.equal(terms[0].id,'tw1',id+' 읽기가 맨 앞');
  assert.deepEqual(Array.from(terms.slice(1,questions+1),t=>t.id),Array.from({length:questions},(_,i)=>'twq'+(i+1)),id+' 질문은 읽기 바로 뒤');
 }
+// v501: 정보보호론 21상자는 기초 개념 파트마다(그 밖의 개념 포함) 요약(summaries)이 있다. 소제목마다 줄 목록이나 표 하나, 가운뎃점 없음.
+{require('./parts.js');require('./concept-map.js');const P=globalThis.STUDY_PARTS,M=globalThis.CONCEPT_MAP;let parts=0;
+ for(const u of P.unitsFor('정보보호론').filter(u=>M.units[u.id])){const m=M.units[u.id],box=B.box(m.box),want=[...u.parts.map(p=>p.id),...(m.rest?.length?['rest:'+u.id]:[])];
+  assert.deepEqual(Object.keys(box.summaries||{}),want,m.box+' 요약 파트');
+  for(const [pid,gs]of Object.entries(box.summaries)){parts++;assert.ok(gs.length>=1,pid+' 소제목');
+   for(const g of gs){assert.ok(typeof g.h==='string'&&g.h.trim(),pid+' 소제목 글');assert.ok(!!g.lines!==!!g.table,pid+' 줄 또는 표');
+    if(g.lines)assert.ok(g.lines.length&&g.lines.every(t=>typeof t==='string'&&t.trim()),pid+' 줄');
+    if(g.table)assert.ok(g.table.rows.length&&g.table.rows.every(r=>r.length===g.table.head.length),pid+' 표 칸 수');}
+   assert.ok(!/[\u00b7\u2027\u30fb\u318d]/.test(JSON.stringify(gs)),pid+' 가운뎃점 없음');}}
+ assert.equal(parts,201,'정보보호론 요약 파트 수');}
 // 초보자 설명은 기존 줄 id를 대체하지 않는 별도 데이터다.
 for(const id of ['sq06-1','sq06-2']){
  const lesson=B.box('sec-is06').lessons?.[id];assert.ok(lesson,id+' 차근차근 설명');

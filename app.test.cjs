@@ -673,10 +673,10 @@ run("openScope({subject:'한국사',round:'lecture-02'})");
  run('openBasics('+JSON.stringify(part)+')');m=marks();assert.ok(m.hit>0&&m.note,'파트 기초 개념(정보보호론): 기출 줄 '+m.hit);
  const ccx=run("conceptItems('컴퓨터일반').find(x=>x.part).id");run('openBasics('+JSON.stringify(ccx)+')');m=marks();assert.equal(m.hit,0,'컴퓨터일반은 칠하지 않음');assert.equal(m.note,false);
  assert.equal(run('hitNow'),null,'그린 뒤 횟수표를 비움');run("go('home')");}
-// v432 반드시 외울 것: must가 있는 상자의 단원 첫 파트는 펼친 블록(줄마다 '기출 N: 2017 국가 10' 꼴 출처), 다음 파트는 닫힌 블록.
+// v432 반드시 외울 것: must가 있는 상자의 단원 첫 파트는 펼친 블록(v501부터 요약이 있으면 닫힘)(줄마다 '기출 N: 2017 국가 10' 꼴 출처), 다음 파트는 닫힌 블록.
 {const has=(n,c)=>n.classes.has(c)||String(n.className||'').split(' ').includes(c),blocks=()=>doc.querySelector('#basicsBody').all.filter(n=>has(n,'b-must'));
  const xs=run("conceptItems('정보보호론').filter(x=>x.unit===conceptItems('정보보호론').find(y=>conceptUnitMap(y.unit.id).box==='sec-is04').unit).map(x=>x.id)");assert.ok(xs.length>=2,'sec-is04 파트');
- run('openBasics('+JSON.stringify(xs[0])+')');let b=blocks();assert.equal(b.length,1,'첫 파트에 블록 하나');assert.equal(b[0].open,true,'첫 파트는 펼침');
+ run('openBasics('+JSON.stringify(xs[0])+')');let b=blocks();assert.equal(b.length,1,'첫 파트에 블록 하나');assert.equal(b[0].open,false,'요약이 있는 단원은 첫 파트도 닫힘(v501)');
  const all=doc.querySelector('#basicsBody').all,src=all.filter(n=>has(n,'b-must-src')).map(n=>n.textContent);
  assert.equal(src.length,run("BASICS.box('sec-is04').must.lines.length"),'줄마다 출처');assert.ok(src.every(t=>/^기출 \d+: \d{4} (국가|지방|지방 추가) \d+/.test(t)),'출처 꼴: '+src[0]);
  assert.ok(all.some(n=>has(n,'b-must-scope'))&&all.some(n=>has(n,'b-must-drop')),'범위와 버릴 것');
@@ -698,25 +698,22 @@ run("openScope({subject:'한국사',round:'lecture-02'})");
  const literal=run("mustBlock({must:{lines:[{text:'본문',hook:'<b>고리</b>',src:[]}]}})");
  assert.equal(literal.children[1].children[0].children[1].textContent,'고리: <b>고리</b>','고리는 HTML이 아닌 문자열로 표시');
 }
-// v436: 두 파트만 설명을 먼저 펼치고 기존 요약을 접는다.
+// v501: 정보보호론 파트는 요약(summaries)을 맨 위에 펼치고, 외울 것, 차근차근 설명, 기존 줄('자세한 설명: ')은 모두 접는다.
 {
  const has=(n,c)=>String(n.className||'').split(' ').includes(c)||n.classes.has(c);
- for(const pid of ['sq06-1','sq06-2']){
+ for(const pid of ['sq06-1','sq06-2','sq06-3']){
   run('openBasics('+JSON.stringify(pid)+')');
   const body=nodes.get('#basicsBody'),details=body.children.filter(n=>n.tag==='details');
-  const lesson=details.find(n=>has(n,'b-steps')),summary=details.find(n=>n.children[0]?._text.startsWith('요약 정리: '));
-  assert.ok(lesson&&lesson.open,pid+' 설명은 펼침');assert.equal(lesson.children[0]._text,'차근차근 설명');
-  assert.ok(summary&&!summary.open,pid+' 요약은 접힘');assert.ok(details.indexOf(lesson)<details.indexOf(summary),'설명이 요약보다 먼저');
-  assert.ok(details.indexOf(lesson)>details.findIndex(n=>has(n,'b-must')),'반드시 외울 것 다음');
-  assert.equal(lesson.children.filter(n=>n.tag==='h4').length,9,'8단계와 정리표 제목');
-  assert.ok(lesson.all.some(n=>n.tag==='b'),'굵게 강조');assert.ok(lesson.all.some(n=>n.tag==='pre'&&has(n,'b-fig')),'흐름 그림');
-  const table=lesson.all.find(n=>n.tag==='table');assert.deepEqual(table.children[0].children.map(n=>n.children[0]._text),['외울 것','왜']);
+  const sum=details.find(n=>has(n,'b-summary')),lesson=details.find(n=>has(n,'b-steps')),main=details.find(n=>n.children[0]?._text.startsWith('자세한 설명: '));
+  assert.ok(sum&&sum.open,pid+' 요약은 펼침');assert.ok(sum.children[0]._text.startsWith('요약: '),pid+' 요약 제목');
+  assert.ok(sum.children.some(n=>n.tag==='h4'),pid+' 요약 소제목');
+  assert.ok(main&&!main.open,pid+' 자세한 설명은 접힘');assert.ok(details.indexOf(sum)<details.indexOf(main),'요약이 먼저');
+  const must=details.find(n=>has(n,'b-must'));assert.ok(!must||!must.open,pid+' 외울 것은 접힘');
+  if(pid!=='sq06-3'){assert.ok(lesson&&!lesson.open,pid+' 차근차근 설명은 접힘');assert.equal(lesson.children[0]._text,'차근차근 설명');}
+  else assert.ok(!lesson,'다른 파트에 설명 없음');
  }
- run("openBasics('sq06-3')");const details=nodes.get('#basicsBody').children.filter(n=>n.tag==='details');
- assert.ok(!details.some(n=>has(n,'b-steps')),'다른 파트에 설명 없음');
- const main=details.find(n=>has(n,'basics'));assert.ok(main.open&&!main.children[0]._text.startsWith('요약 정리: '),'기존 파트는 제목과 펼침 유지');
  const feedback=run("basicsDetails('기초 개념',BASICS.box('sec-is06'),null,'skip')");
- assert.ok(!feedback.all.some(n=>has(n,'b-steps')),'해설의 기초 개념에는 추가하지 않음');run("go('home')");
+ assert.ok(!feedback.all.some(n=>has(n,'b-steps')||has(n,'b-summary')),'해설의 기초 개념에는 추가하지 않음');run("go('home')");
 }
 // v491: guessed correct answers remain eligible, toggles do not change learning records.
 {
