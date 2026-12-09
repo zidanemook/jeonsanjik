@@ -8,34 +8,8 @@ const historyVm=(source,...args)=>vm.runInContext(source.replace("const HIDDEN_S
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const PartCheck=require('./part-check.js');
 
-// ── 1) 규칙
-{
- const C='correct',W='wrong',U='unsure',ev=PartCheck.evaluate;
- assert.equal(ev(12,[]).status,'todo');
- assert.deepEqual([ev(12,[C,C]).status,ev(12,[C,C]).inBatch,ev(12,[C,C]).batchSize],['active',2,5]);
- assert.equal(ev(12,[C,C,C,C,C]).status,'pass','5문제 모두 맞히면 통과');
- const miss=ev(12,[C,W,C,C,C]);assert.deepEqual([miss.status,miss.batch,miss.batchSize,miss.inBatch],['active',2,3,0],'하나 틀리면 3문제 더');
- assert.equal(ev(12,[C,W,C,C,C,C,C,C]).status,'pass','추가 3문제를 모두 맞히면 통과(8문제)');
- assert.equal(ev(12,[C,W,C,C,C,C,U,C]).status,'active','설명 보고 맞힘은 정답이 아니다 → 또 3문제');
- assert.equal(ev(12,[C,W,C,C,C,C,U,C,C,C,C]).status,'pass','세 번째 묶음을 모두 맞히면 통과(11문제)');
- assert.equal(ev(8,[W,W,W,W,W,W,W,W]).status,'weak','8문제 파트를 다 틀리면 5+3에서 바닥 → 다시 볼 파트');
- const tail=ev(6,[W,C,C,C,C]);assert.deepEqual([tail.status,tail.batchSize],['active',1],'남은 문제가 1개면 1문제만 더');
- assert.equal(ev(6,[W,C,C,C,C,C]).status,'pass');
- assert.equal(ev(6,[W,C,C,C,C,W]).status,'weak');
- assert.deepEqual([ev(3,[]).batchSize,ev(3,[C,C,C]).status],[3,'pass'],'3문제뿐인 파트는 3문제로 판정');
- assert.equal(ev(0,[]).status,'skip');
- // 고르기: 바로 앞과 같은 내용은 피하고, 안 푼 문제 → 복습일 문제 → 나머지, 덜 나온 사실 먼저
- const key=id=>id.split(':')[0],pick=(c,used,last)=>PartCheck.pick(c,new Map(Object.entries(used||{})),last,key).id;
- assert.equal(pick([{id:'a:1',fresh:true},{id:'b:1',fresh:false,due:true}],{},null),'a:1','안 푼 문제 먼저');
- assert.equal(pick([{id:'a:1',fresh:true},{id:'b:1',fresh:false,due:true}],{},'a'),'b:1','바로 앞과 같은 내용이면 다른 내용 먼저');
- assert.equal(pick([{id:'a:1',fresh:true},{id:'a:2',fresh:true}],{},'a'),'a:1','같은 내용뿐이면 그래도 낸다(막다른 화면 없음)');
- assert.equal(pick([{id:'a:1',fresh:true},{id:'b:1',fresh:true}],{a:2},null),'b:1','이 판에 덜 나온 내용 먼저');
- assert.equal(pick([{id:'a:1',fresh:false,solves:5},{id:'b:1',fresh:false,solves:1}],{},null),'b:1','v195: 이미 푼 문제끼리는 푼 횟수 적은 것 먼저');
- assert.equal(pick([{id:'a:1',fresh:false,due:true,solves:9},{id:'b:1',fresh:false,solves:0}],{},null),'a:1','대조군: 복습일이 된 문제가 먼저인 규칙은 그대로');
- assert.equal(pick([{id:'a:1',fresh:false,due:false},{id:'b:1',fresh:false,due:true}],{},null),'b:1','복습일이 된 문제가 나머지보다 먼저');
- const r=PartCheck.round([{id:'p1',ids:['x1','x2']},{id:'p2',ids:['y1','y2','y3']}],new Map([['x1',{result:C,at:'1'}],['x2',{result:C,at:'2'}]]),()=>true);
- assert.deepEqual([r.parts[0].status,r.current,r.done],['pass',1,false],'2문제 파트는 2문제로 통과하고 다음 파트로');
-}
+// ── 1) v502: 파트별 점검 풀이 모드(evaluate, round, pick)는 출제 알고리즘과 함께 지웠다. 남은 것은 복습 판정(delayed, judge)뿐.
+for(const k of ["evaluate","round","pick"])assert.equal(PartCheck[k],undefined,k+" 지움");
 
 // ── 1-2) 복습 판정(v184, 2026-09-29 사용자: "자체문제 풀때 해설을 보면 뒤에 문제 풀때 맞히기 쉬워지니까")
 // 판정에 넣는 풀이 = 바로 앞 노출(풀이, 해설 펼침)이 이전 날인 퀴즈 풀이. 문제마다 가장 최근 판정 풀이. 'unsure'는 틀림.
@@ -328,42 +302,49 @@ const cardText=()=>app.text('#card');
 const lecture19=PARTS.units.find(u=>u.id==='hist-19');
 
 // 3) v386 번호 순서(사용자 2026-10-18 "정렬 방식이 너무 복잡… 사용자에게 맡기고 전적만"): 파트별 점검 모드는 화면에서 고를 수 없다.
-// 19강은 접지 않고 115문제를 번호 순서로 낸다. 파트 고르기(part-picker)로 파트 하나만 번호 순서로 풀고, 새로고침해도 안 푼 첫 문제부터 이어진다.
+// v502: 19강은 핵심 20문제 중 안 푼 문제만 번호 순서로 낸다(핵심 밖은 접힘, 푼 문제는 다시 안 나옴). 파트 고르기(part-picker)로 파트 하나만 번호 순서로 풀고, 새로고침해도 안 푼 첫 문제부터 이어진다.
 R("openScope({subject:'한국사',round:'lecture-19'})");
 const all19=R("data.cards.filter(c=>isPlayable(c)&&inCurrent(c)).length");
-assert.equal(all19,lecture19.parts.reduce((n,p)=>n+p.ids.length,0),'19강 범위 = 8파트의 모든 문제(접지 않음)');
-assert.equal(app.text('#orderStatus'),'1/'+all19+' (번호 순서)','진행 줄: '+app.text('#orderStatus'));
-assert.equal(app.nodes.get('#queueModeLabel').hidden,true,'파트별 점검(대기열 모드) 고르기는 숨김');
-assert.equal(R("countLine(data.cards.filter(c=>isPlayable(c)&&inCurrent(c)))"),'안 푼 문제 '+all19+'/'+all19,'처음에는 모두 안 푼 문제');
+// v502: 핵심 문제만 낸다(핵심 밖은 접혀 있고 펴는 길이 없다). 19강 115문제 중 핵심 20.
+assert.equal(all19,20,'19강 범위 = 핵심 문제만');assert.equal(lecture19.parts.reduce((n,p)=>n+p.ids.length,0),115,'핵심 밖 95문제는 접혀서 내지 않는다');
+assert.equal(app.text('#orderStatus'),'1/'+all19+' (안 푼 문제만, 번호 순서)','진행 줄: '+app.text('#orderStatus'));
+// v502: #queueModeLabel(파트별 점검 모드 고르기)은 요소째 지웠다.
+assert.equal(R("typeof setQueueMode"),'undefined','대기열 모드 지움');
+assert.equal(R("countLine(data.cards.filter(c=>isPlayable(c)&&inCurrent(c)))"),'안 푼 핵심 문제 '+all19+'/'+all19,'처음에는 모두 안 푼 문제');
 const order19=R("catalogOrder(data.cards.filter(c=>isPlayable(c)&&inCurrent(c))).map(c=>c.id)");
 const historyBefore=R('data.history.length');
 const served=[];for(let i=0;i<5;i++)served.push(answer(false).id);
 assert.deepEqual(served,order19.slice(0,5),'번호 순서 그대로');
-assert.ok(served.every(id=>partOfCard(id)===lecture19.parts[0].id),'번호 순서의 처음은 학습 자료 첫 파트');
+assert.equal(partOfCard(served[0]),lecture19.parts[0].id,'번호 순서의 처음은 학습 자료 첫 파트');
 assert.equal(R('data.history.length')-historyBefore,5,'답은 평소처럼 풀이 기록에 남는다');
 assert.ok(R("data.history.slice(-5).every(h=>h.mode==='quiz'&&h.result==='correct'&&h.detail)"),'기록 형식은 그대로');
 assert.ok(R("data.cards.filter(c=>"+JSON.stringify(served)+".includes(c.id)).every(c=>c.streak===1&&c.due>day())"),'복습 일정도 평소대로(처음 맞힘 → 7일 뒤)');
-assert.equal(app.text('#orderStatus'),'6/'+all19+' (번호 순서)');
+// v502: 푼 문제는 목록에서 빠지므로 같은 자리(1번)가 다음 문제, 안 푼 문제 수가 5 줄어든다.
+assert.equal(app.text('#orderStatus'),'1/'+(all19-5)+' (안 푼 문제만, 번호 순서)');
 // 새로고침: 같은 저장소로 앱을 다시 열어도 안 푼 첫 문제(6번)부터. 옛 저장에 파트별 점검 모드가 남아 있어도 번호 순서다.
 R("(()=>{const s=structuredClone(data);s.queueModes={'한국사':'parts'};commit(s);})()");
 const store=app.store;app=boot(store);
 R("go('quiz','한국사')");
 assert.equal(R('storageOK'),true,'모드가 남은 저장소도 읽는다(v144까지는 QUEUE_MODES 초기화 전 참조로 저장이 멈췄다)');
 assert.equal(R('data.activePractice.cardId'),order19[5],'새로고침 뒤 안 푼 첫 문제부터');
-assert.equal(app.text('#orderStatus'),'6/'+all19+' (번호 순서)','옛 파트별 점검 모드가 남아 있어도 번호 순서: '+app.text('#orderStatus'));
+assert.equal(app.text('#orderStatus'),'1/'+(all19-5)+' (안 푼 문제만, 번호 순서)','옛 파트별 점검 모드가 남아 있어도 번호 순서: '+app.text('#orderStatus'));
 assert.ok(!/파트 점검 끝/.test(cardText()));
 // 파트 고르기: 19강 8파트가 보이고, 하나를 고르면 그 파트만 번호 순서로. 모두 틀려도 파트 끝까지 나오고 끝 화면에서 막히지 않는다.
-const weakPart=lecture19.parts.find(p=>p.title==='지대, 수취 제도의 문란');assert.equal(weakPart.ids.length,8);
+// v502: 앞에서 푼 5문제가 없는 파트(핵심 4문제)를 고른다 — 푼 문제는 다시 나오지 않으므로.
+const weakPart=lecture19.parts.find(p=>p.title==='향약, 유향소, 법률');assert.equal(weakPart.ids.length,20);assert.ok(weakPart.ids.every(id=>!served.includes(id)));
 {const pick=()=>app.nodes.get('#card').all.find(n=>n.className==='part-picker')?.children[1];
- assert.ok(pick(),'문제 아래 파트 고르기');assert.equal(pick().children.length,1+lecture19.parts.length,'범위 전체 줄 + 8파트');assert.equal(pick().children[0]._text,'범위 전체 (8파트)');
+ assert.ok(pick(),'문제 아래 파트 고르기');// v502: 고르기에는 안 푼 핵심 문제가 남은 파트만(앞의 5문제로 1, 2파트 핵심 2+2문제를 다 풀어 6파트).
+ assert.equal(pick().children.length,1+6,'범위 전체 줄 + 6파트');assert.equal(pick().children[0]._text,'범위 전체 (6파트)');
+ assert.deepEqual(pick().children.slice(1).map(o=>o.value),lecture19.parts.slice(2).map(p=>p.id),'다 푼 파트는 빠진다');
  const sel=pick();sel.value=weakPart.id;sel.onchange();
- assert.equal(R('scopeOf().round'),'part-'+weakPart.id,'고른 파트 범위');assert.match(R("scopeLabel(scopeOf())"),/^한국사 19강: 지대, 수취 제도의 문란$/);
+ assert.equal(R('scopeOf().round'),'part-'+weakPart.id,'고른 파트 범위');assert.match(R("scopeLabel(scopeOf())"),/^한국사 19강: 향약, 유향소, 법률$/);
  assert.equal(pick().children[0]._text,'← 파트 고르기 전 범위로','돌아가는 줄');}
 const partOrder=R("catalogOrder(data.cards.filter(c=>isPlayable(c)&&inCurrent(c))).map(c=>c.id)");
-const wrongs=[];while(onQuestion()){const x=answer(true);wrongs.push(x.id);assert.ok(wrongs.length<=8,'파트 문제 수보다 많이 내지 않는다');}
-assert.deepEqual(wrongs,partOrder,'모두 틀려도 8문제가 번호 순서로 한 번씩');
+const wrongs=[];while(onQuestion()){const x=answer(true);wrongs.push(x.id);assert.ok(wrongs.length<=partOrder.length,'파트 문제 수보다 많이 내지 않는다');}
+assert.equal(partOrder.length,4,'이 파트 핵심 4문제');assert.deepEqual(wrongs,partOrder,'모두 틀려도 핵심 4문제가 번호 순서로 한 번씩');
 let card=cardText();
-assert.match(card,/이 범위를 끝까지 풀었어요/);assert.match(card,/8문제를 1번부터 순서대로 모두 풀었어요/);assert.match(card,/처음부터 다시 풀기/,'끝 화면에서 막히지 않는다');
+// v502: 다 풀면 끝 화면(문제 없음). '처음부터 다시 풀기'는 지웠다 — 푼 문제는 다시 나오지 않는다.
+assert.match(card,/이 범위 문제를 모두 풀었어요/);assert.doesNotMatch(card,/처음부터 다시 풀기/);assert.ok(R('data.activePractice')==null,'끝 화면에는 문제가 없다');
 // 동기화용 위치 기록(session)은 파트 범위도 규격 안
 R("openScope({subject:'한국사',round:'part-"+weakPart.id+"'})");R('stampSession()');assert.equal(R('data.session.round'),'part-'+weakPart.id);R('ProgressSync.session(data.session)');
 
@@ -378,20 +359,21 @@ const gichulOf=pid=>histApply.filter(([,a])=>a.box==='hist-'+pid).length;
 const expect=p=>{const s=R("(()=>{const ids="+JSON.stringify(p.ids)+",seen=new Set(data.history.map(h=>h.cardId)),cards=data.cards.filter(c=>ids.includes(c.id)&&isPlayable(c));return {n:cards.length,m:cards.filter(c=>c.streak>=4).length,f:cards.filter(c=>!seen.has(c.id)).length};})()");return s;};
 for(const p of lecture19.parts){
  const item=body.all.find(n=>n.dataset?.part===p.id),e=expect(p),spans=item.children.map(c=>c.textContent),k=gichulOf(p.id);
- assert.equal(spans[1],e.n+'문제, 외움 '+e.m+', 복습 판정 아직, 안 푼 문제 '+e.f+(k?', 이 파트 기출 '+k+'문제 — 아직 안 풂':''),p.title);
+ assert.equal(spans[1],e.n+'문제, 외움 '+e.m+', 복습 판정 아직, 안 푼 핵심 문제 '+e.f+(k?', 이 파트 기출 '+k+'문제 — 아직 안 풂':''),p.title);
  assert.ok(!/⚠ 약함/.test(spans[0]),p.title+' 같은 날 푼 것만으로는 약함이 아니다');
 }
-{const item=body.all.find(n=>n.dataset?.part===weakPart.id);assert.equal(item.children[0].textContent,'지대, 수취 제도의 문란','8문제를 모두 틀렸어도 같은 날 연습이라 약함 판정 아님');assert.match(item.children[1].textContent,/^8문제, 외움 0, 복습 판정 아직, 안 푼 문제 0/);}
+{const item=body.all.find(n=>n.dataset?.part===weakPart.id);assert.equal(item.children[0].textContent,'향약, 유향소, 법률','핵심 4문제를 모두 틀렸어도 같은 날 연습이라 약함 판정 아님');assert.match(item.children[1].textContent,/^4문제, 외움 0, 복습 판정 아직, 안 푼 핵심 문제 0/);}
 // 범례(v184 부모 검토): 한 줄에 하나 — 긴 문단 대신
 {const legend=body.children[0];assert.equal(legend.tag,'ul');assert.deepEqual(legend.children.map(li=>li.textContent),[
  '파트 = 한 강에서 같은 내용을 묻는 문제 묶음 (누르면 그 파트만 풀어요)','외움 = 7일, 14일, 30일 뒤에 다시 맞힌 문제',
  '복습 판정 = 하루 이상 지나 다시 푼 문제 중 맞힌 수 (같은 날 해설 보고 푼 건 빼요)','⚠ 약함 = 복습 판정 20문제(파트가 작으면 전부) 중 30% 이상 틀림',
  '기출 첫 풀이 = 이 파트 기출을 처음 풀어 맞힌 수. 5문제 이상 70% 미만이면 기출 약함']);}
-assert.equal(fold.children[0].textContent,'19강 조선 전기(경제, 사회): 8파트, 115문제');
+assert.equal(fold.children[0].textContent,'19강 조선 전기(경제, 사회): 8파트, '+all19+'문제');
 // 파트를 누르면 그 파트만 푸는 범위가 열린다
 const second=lecture19.parts[1];body.all.find(n=>n.dataset?.part===second.id).onclick();
 assert.equal(R('scopeOf().round'),'part-'+second.id);assert.ok(R("data.cards.filter(inCurrent).every(c=>STUDY_PARTS.partOf(c.id)==="+JSON.stringify(second.id)+")"));
-assert.equal(R("data.cards.filter(inCurrent).length"),second.ids.length,'파트 범위의 문제 수 = 상태 화면의 수');
+// v502: 파트 범위도 핵심 문제만(상태 화면의 수도 핵심 문제 수).
+assert.equal(R("data.cards.filter(inCurrent).length"),expect(second).n,'파트 범위의 문제 수 = 상태 화면의 수');assert.equal(expect(second).n,2);
 // 4-2) 정보보호론, 컴퓨터일반(기출만, 파트가 생긴 과목): 파트별 상태에 단원 / 파트, 수 = 파트 기출 수(회차 파일을 받기 전에도), 누르면 그 파트 기출만 푸는 범위.
 for(const s of GICHUL_SUBJECTS){const us=PARTS.unitsFor(s).filter(u=>!u.scope.topic);if(!us.length)continue;
  R("go('parts',"+JSON.stringify(s)+")");const b=app.nodes.get('#partsBody');
@@ -409,19 +391,20 @@ if(!PARTS.unitsFor('컴퓨터일반').length){R("go('subject','컴퓨터일반')
 
 
 assert.deepEqual([R('WEAK_MIN'),R('WEAK_RATE')],[PartCheck.WEAK_MIN,PartCheck.WEAK_RATE],'안내 문구의 20, 30% = 판정 규칙');
-// ── 4-3) 복습 판정(v184)을 앱 위에서: 새 앱(v386부터 접지 않는다 — 핵심 20 밖 문제도 보이고 판정에 센다)
+// ── 4-3) 복습 판정(v184)을 앱 위에서(v502: 다시 접는다 — 핵심 문제만 보이고 판정에 센다)
 {
  const a=boot(),Q=code=>a.run(code);
  const T=(d,h,m=0)=>Q('new Date(2026,8,'+d+','+h+','+m+').getTime()'),row=(id,card,d,h,m,result)=>({id,cardId:card,date:'2026-09-'+String(d).padStart(2,'0'),at:new Date(T(d,h,m)).toISOString(),result,mode:'quiz'});
  const visOf=p=>p.ids.filter(id=>Q('isPlayable(data.cards.find(c=>c.id==='+JSON.stringify(id)+'))'));
- const p19=lecture19.parts.find(p=>p.ids.length>=4);
+ // v502: 다시 접는다(핵심 밖 문제는 isPlayable=false). 핵심 문제가 3개 이상인 파트로 판정을 본다.
+ const p19=lecture19.parts.find(p=>visOf(p).length>=3);
  const vis=visOf(p19);
- assert.deepEqual(vis,p19.ids,'19강 이 파트의 문제가 모두 보인다(접힌 문제 없음)');
+ assert.ok(vis.length<p19.ids.length,'19강 이 파트의 핵심 밖 문제는 접힌다');
  const [v1,v2,h1]=vis;
  const hist=[
   row('r1',v1,20,9,0,'correct'),row('r2',v1,21,9,0,'wrong'),                           // v1: 다음 날 틀림 → 판정 틀림
   row('r3',v2,20,9,0,'wrong'),row('r4',v2,20,9,5,'correct'),                           // v2: 같은 날 해설 보고 맞힘 → 연습
-  row('r5',h1,20,9,0,'correct'),row('r6',h1,22,9,0,'wrong'),                           // 셋째 문제(옛 접힌 문제): 판정 틀림, 이제 보이므로 센다
+  row('r5',h1,20,9,0,'correct'),row('r6',h1,22,9,0,'wrong'),                           // 셋째 핵심 문제: 판정 틀림
  ];
  // 한국사 02~05강 '구석기와 신석기' 파트 기출(기초 개념 대입이 이 파트 상자를 가리키는 한능검 심화)
  const hp='h0205-1',hIds=Object.entries(Q('STUDY_BASICS.apply')).filter(([id,x])=>/^hanneung-/.test(id)&&x.box==='hist-'+hp).map(([id])=>id);
@@ -432,14 +415,14 @@ assert.deepEqual([R('WEAK_MIN'),R('WEAK_RATE')],[PartCheck.WEAK_MIN,PartCheck.WE
  const j=Q('reviewJudge('+JSON.stringify(p19.ids)+')');
  assert.deepEqual([j.reviewed,j.right],[2,0],'판정은 v1, 셋째 문제 둘(모두 틀림)');
  const stats=()=>Q("(()=>{const byId=new Map(data.cards.filter(c=>isPlayable(c)&&c.subject==='한국사').map(c=>[c.id,c]));return partStats(STUDY_PARTS.part("+JSON.stringify(p19.id)+"),byId);})()");
- let x=stats();assert.deepEqual([x.n,x.reviewed,x.right,x.weak],[p19.ids.length,2,0,false],'모든 문제가 수와 판정에 들어간다(판정 2개는 파트 크기보다 적어 약함 아님)');
+ let x=stats();assert.deepEqual([x.n,x.reviewed,x.right,x.weak],[vis.length,2,0,false],'v502: 핵심 문제가 수와 판정에 들어간다(판정 2개는 파트 크기보다 적어 약함 아님)');
  // 기출 첫 풀이 1/3 (unsure = 틀림, 첫 풀이만)
  const g=()=>JSON.parse(Q("JSON.stringify(partStats(STUDY_PARTS.part('"+hp+"'),new Map(data.cards.filter(c=>isPlayable(c)&&c.subject==='한국사').map(c=>[c.id,c]))).gichul)"));
  assert.deepEqual(g(),{total:hTotal,n:3,k:1,weak:false},'기출 첫 풀이 1/3 — 5문제 미만이라 기출 약함은 아직');
  Q("go('parts','한국사')");let b=a.nodes.get('#partsBody');
  const line=pid=>b.all.find(n=>n.dataset?.part===pid).children[1].textContent;
  assert.match(line(hp),/, 기출 첫 풀이 1\/3$/,line(hp));
- assert.match(line(p19.id),new RegExp('^'+vis.length+'문제, 외움 0, 복습 판정 0/2, 안 푼 문제 '+(vis.length-3)),line(p19.id));
+ assert.match(line(p19.id),new RegExp('^'+vis.length+'문제, 외움 0, 복습 판정 0/2, 안 푼 핵심 문제 '+(vis.length-3)),line(p19.id));
  // 기출 5문제 이상, 70% 미만 → ', 기출 약함'
  hist.push(row('k5',hIds[3],19,8,4,'correct'),row('k6',hIds[4],19,8,5,'correct'));
  Q("(()=>{const s=structuredClone(data);s.history="+JSON.stringify(hist)+";commit(s);render();})()");
@@ -480,4 +463,4 @@ assert.deepEqual([R('WEAK_MIN'),R('WEAK_RATE')],[PartCheck.WEAK_MIN,PartCheck.WE
   assert.equal(PARTS.unitOf(s.part)?.id,s.parent,s.unit+': 같은 주제의 기출 파트 '+s.part+'가 '+s.parent+'에 있다(범위 목록이 이 단원 아래에 묶는다)');assert.equal(u.short,PARTS.part(s.part).title,s.unit+' 이름 = 기출 파트 제목');
   assert.equal(ids.indexOf(s.unit),ids.indexOf(prev)+1,prev+' 다음에 '+s.unit);prev=s.unit;}}
 console.log('PASS parts: '+PARTS.units.length+'단위, '+Object.entries(itCounts).map(([k,v])=>k+' '+v+', ').join('')+PARTS.units.reduce((n,u)=>n+u.parts.length,0)+'파트, 모든 문제가 정확히 한 파트(기타 0) — '+Object.entries(counts).map(([k,v])=>k+' '+v).join(', ')+
- '; 파트별 점검 모드는 숨김(v386): 19강 115문제를 번호 순서로, 새로고침 뒤 안 푼 첫 문제부터, 파트 고르기로 8문제 파트를 번호 순서로 끝까지, 기록, 일정은 평소대로; 파트별 상태 수 = 기록; 복습 판정: 하루 이상 지나 다시 푼 풀이만(같은 날 그 문제, 쌍둥이를 풀었거나 해설을 봤으면 연습), 문제마다 가장 최근 판정, 약함 min(20, n), 접힌 문제 없음, 한국사 파트 기출 첫 풀이 M/N(unsure = 틀림), 기출 약함 5문제 이상 70% 미만');
+ '; 파트별 점검 모드는 숨김(v386): 19강 핵심 20문제 중 안 푼 문제만 번호 순서로, 새로고침 뒤 안 푼 첫 문제부터, 파트 고르기로 핵심 4문제 파트를 끝까지(끝 화면, 다시 안 나옴), 기록, 일정은 평소대로; 파트별 상태 수 = 기록; 복습 판정: 하루 이상 지나 다시 푼 풀이만(같은 날 그 문제, 쌍둥이를 풀었거나 해설을 봤으면 연습), 문제마다 가장 최근 판정, 약함 min(20, n), 핵심 밖 문제는 접힘, 한국사 파트 기출 첫 풀이 M/N(unsure = 틀림), 기출 약함 5문제 이상 70% 미만');

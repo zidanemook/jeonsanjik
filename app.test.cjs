@@ -1,7 +1,7 @@
 const historyVm=(source,...args)=>vm.runInContext(source.replace("const HIDDEN_SUBJECTS=new Set(['한국사']);","const HIDDEN_SUBJECTS=new Set();"),...args);
 // History regression coverage runs with HIDDEN_SUBJECTS empty; default hiding is checked in hide-history.test.cjs.
 // app.js를 가짜 DOM 위에서 실제로 돌려, 화면, 기록, 복습 일정이 어떻게 맞물리는지 확인한다.
-// 문제 하나가 카드 하나다. v386부터 모든 범위를 번호 순서로 낸다(앱이 차례를 고르지 않는다): 회차가 아니면 안 푼 첫 문제부터, 기출 회차는 원문 순서로 풀던 곳부터.
+// 문제 하나가 카드 하나다. v502부터 범위 안의 핵심 문제 중 한 번도 안 푼 문제만 번호 순서로 낸다(기출 회차는 원문 순서). 푼 문제는 다시 나오지 않는다.
 // 건너뛰기, 이전, 번호 고르기로 자리만 옮긴다. 화면의 모든 수는 "문제" 한 단위다.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 function el(tag='div'){
@@ -40,7 +40,7 @@ const run=code=>historyVm(code,ctx);
 // 시작할 때는 회차 파일을 하나도 받지 않는다. 그래도 카드, 과목 문항 수는 색인으로 모든 기출 문항을 센다.
 assert.deepEqual(fetched,[],'앱을 열 때 기출 회차 파일을 받지 않는다');
 const indexedComputer=run("Gichul.forSubject('컴퓨터일반').reduce((n,p)=>n+p.numbers.length,0)");
-assert.equal(run("questionCount(data.cards.filter(c=>isPlayable(c)&&c.subject==='컴퓨터일반'))"),indexedComputer+/*COMQ-VISIBLE*/4673/*END-COMQ-VISIBLE*/,'받지 않은 회차의 문항도 과목 문항 수에 들어간다(+ 보이는 자체 제작 문제)');
+assert.equal(run("questionCount(data.cards.filter(c=>isPlayable(c)&&c.subject==='컴퓨터일반'))"),indexedComputer+/*COMQ-VISIBLE*/512/*END-COMQ-VISIBLE*/,'받지 않은 회차의 문항도 과목 문항 수에 들어간다(+ 보이는 자체 제작 문제)');
 assert.equal(run("Object.keys(QUIZ_OPTIONS).filter(id=>id.startsWith('gichul-')).length"),0,'받기 전에는 기출 보기가 없다');
 const screen=()=>nodes.get('#card').all.map(n=>n._text).filter(Boolean).join(' | ');
 // 채점 뒤 해설 화면에서 "다음 문제"를 누른 것과 같다.
@@ -53,26 +53,28 @@ const answerCurrent=wrong=>{
  next();
 };
 
-// v386 핵심 20 접기를 껐다(사용자 2026-10-18 "기본적으로 문제는 항상 전부 보여지게"): 단원을 켜지 않아도 모든 문제가 풀 수 있는 문제다.
-assert.equal(run("data.cards.filter(playableRaw).length"),run("data.cards.filter(isPlayable).length"),'접힌 문제가 없다(모든 문제가 보인다)');
+// v502(사용자 2026-12-09 "핵심 문제만"): 핵심 밖 문제는 접혀 있고 펴는 길이 없다(v386 '모두 보이기' 검사는 지웠다).
+assert.ok(run("data.cards.filter(playableRaw).length")>run("data.cards.filter(isPlayable).length"),'핵심 밖 문제는 접혀 있다');
+assert.equal(run("typeof setLectureOpen"),'undefined','v502: 더 풀기(setLectureOpen)는 지웠다');
+assert.equal(run("openLectureSet().size"),0,'v502: 펼친 강은 늘 없다');
 // 1) 번호 순서: 영어 Day 1 범위를 1번부터 끝까지 푼다(전부 맞힌다).
 run("openScope({subject:'영어',topic:'Day 1'})");
 const total=run("questionCount(data.cards.filter(c=>isPlayable(c)&&inCurrent(c)))");
 const cardCount=run("data.cards.filter(c=>isPlayable(c)&&inCurrent(c)).length");
-assert.equal(total,60,'Day 1 범위는 준비된 60문제');
+assert.equal(total,20,'Day 1 범위는 핵심 20문제(v502)');
 assert.equal(cardCount,total,'문제 하나가 카드 하나: 카드 '+cardCount+'장, 문제 '+total+'개');
 const countNow=()=>run("countLine(data.cards.filter(c=>isPlayable(c)&&inCurrent(c)))");
-assert.equal(countNow(),'안 푼 문제 60/60','처음에는 60문제가 모두 안 푼 문제');
-assert.equal(nodes.get('#orderStatus')._text,'1/60 (번호 순서)','진행 줄: 번호 순서의 1번');
+assert.equal(countNow(),'안 푼 핵심 문제 20/20','처음에는 20문제가 모두 안 푼 문제');
+assert.equal(nodes.get('#orderStatus')._text,'1/20 (안 푼 문제만, 번호 순서)','진행 줄: 번호 순서의 1번');
 const day1Order=Array.from(run("catalogOrder(data.cards.filter(c=>isPlayable(c)&&inCurrent(c))).map(c=>c.id)"));
 const points=run("new Set(data.cards.filter(c=>isPlayable(c)&&inCurrent(c)).map(c=>ReviewPolicy.concept(c.id))).size");
-assert.equal(points,24,'Day 1 문법 포인트 24개');
+assert.equal(points,20,'Day 1 핵심 문제의 문법 포인트 20개');
 let normal=0;const day1Served=[];while(run('data.activePractice')&&normal<total){day1Served.push(run('data.activePractice.cardId'));answerCurrent(false);normal++;}
 // v56까지는 카드 12장이 129문항을 돌려 내서 8문제 만에 막혔다. v386부터는 같은 개념 간격도 없이 번호 순서 그대로 60문제가 이어서 나온다.
-assert.equal(normal,total,'번호 순서로 60문제가 막힘 없이 모두 나온다 ('+normal+'문제)');
+assert.equal(normal,total,'번호 순서로 20문제가 막힘 없이 모두 나온다 ('+normal+'문제)');
 assert.deepEqual(day1Served,day1Order,'Day 1은 번호 순서 그대로 한 번씩');
-assert.equal(countNow(),'안 푼 문제 0/60','다 풀면 안 푼 문제 0');
-assert.ok(screen().includes('이 범위를 끝까지 풀었어요'),'끝까지 푼 범위 화면: '+screen().slice(0,60));
+assert.equal(countNow(),'안 푼 핵심 문제 0/20','다 풀면 안 푼 문제 0');
+assert.ok(screen().includes('이 범위 문제를 모두 풀었어요'),'끝까지 푼 범위 화면: '+screen().slice(0,60));
 assert.ok(!/비슷한 내용은 잠시 뒤/.test(screen()),'같은 개념 간격 때문에 막힌 화면이 뜨지 않는다: '+screen().slice(0,60));
 assert.ok(!nodes.get('#retryStatus')._text.includes('같은 개념의 문제'),'같은 개념 대기 안내가 남지 않는다: '+nodes.get('#retryStatus')._text);
 // 첫 화면, 과목, 범위, 진행상황의 수도 같은 단위("문제")다. 어느 화면에도 "문항", "카드"라는 말이 나오지 않는다.
@@ -80,59 +82,59 @@ assert.ok(!nodes.get('#retryStatus')._text.includes('같은 개념의 문제'),'
  const texts=sel=>[nodes.get(sel)._text,...nodes.get(sel).all.map(n=>n._text)].filter(Boolean).join(' | ');
  const menuDetail=(sel,title)=>{const b=nodes.get(sel).all.find(n=>n.tag==='button'&&n.children[0]?._text===title);return b?.children[1]?._text;};
  const en="data.cards.filter(c=>isPlayable(c)&&c.subject==='영어')";
- const enTotal=run('questionCount('+en+')'),enLine='안 푼 문제 '+(enTotal-60)+'/'+enTotal;
+ const enTotal=run('questionCount('+en+')'),enLine='안 푼 핵심 문제 '+(enTotal-20)+'/'+enTotal;
  run("go('home')");assert.equal(menuDetail('#subjectList','영어'),enLine,'첫 화면 과목 줄');
- run("go('subject','영어')");assert.equal(nodes.get('#subjectSummary')._text,enLine+', 오늘 푼 문제 60개','과목 화면 요약(오늘 푼 문제는 서로 다른 문제 수)');
- run("go('range','영어')");assert.equal(menuDetail('#rangeList','Day 1 문장의 구조와 동사 유형'),'전체 60문제, 첫 시도 60/60, 정답 60, 번호 순서로 안 푼 문제부터','범위 줄(v386 번호 순서, 접기 없음)');
+ run("go('subject','영어')");assert.equal(nodes.get('#subjectSummary')._text,enLine+', 오늘 푼 문제 20개','과목 화면 요약(오늘 푼 문제는 서로 다른 문제 수)');
+ run("go('range','영어')");assert.equal(menuDetail('#rangeList','Day 1 문장의 구조와 동사 유형'),'안 푼 핵심 문제 0/20, 첫 시도 20/20, 정답 20','범위 줄(v502 핵심 20문제만)');
  // 영어 범위 화면의 '학습 진도'는 Day 순서대로 나온다: Day 1 바로 다음이 Day 2이고, Day 2는 아직 풀지 않은 60문제다.
  {const rows=nodes.get('#rangeList').all.filter(n=>n.tag==='button').map(n=>n.children[0]?._text),d1=rows.indexOf('Day 1 문장의 구조와 동사 유형'),d2=rows.indexOf('Day 2 동사의 형태, 명사, 일치');
   assert.ok(d1>=0&&d2===d1+1,'학습 진도는 Day 1 다음에 Day 2: '+rows.slice(0,4).join(' / '));
-  assert.equal(menuDetail('#rangeList','Day 2 동사의 형태, 명사, 일치'),'전체 60문제, 첫 시도 0/60, 번호 순서로 안 푼 문제부터','Day 2 범위 줄');}
+  assert.equal(menuDetail('#rangeList','Day 2 동사의 형태, 명사, 일치'),'안 푼 핵심 문제 20/20, 첫 시도 0/20','Day 2 범위 줄');}
  // Day 3은 Day 2 바로 다음에 나오고, 아직 풀지 않은 178문제다.
  {const rows=nodes.get('#rangeList').all.filter(n=>n.tag==='button').map(n=>n.children[0]?._text),d2=rows.indexOf('Day 2 동사의 형태, 명사, 일치'),d3=rows.indexOf('Day 3 분사, 준동사, 관사와 도치');
   assert.ok(d2>=0&&d3===d2+1,'학습 진도는 Day 2 다음에 Day 3: '+rows.slice(0,5).join(' / '));
-  assert.equal(menuDetail('#rangeList','Day 3 분사, 준동사, 관사와 도치'),'전체 178문제, 첫 시도 0/178, 번호 순서로 안 푼 문제부터','Day 3 범위 줄');}
+  assert.equal(menuDetail('#rangeList','Day 3 분사, 준동사, 관사와 도치'),'안 푼 핵심 문제 20/20, 첫 시도 0/20','Day 3 범위 줄');}
  // Day 4는 Day 3 바로 다음에 나오고, 아직 풀지 않은 152문제다.
  {const rows=nodes.get('#rangeList').all.filter(n=>n.tag==='button').map(n=>n.children[0]?._text),d3=rows.indexOf('Day 3 분사, 준동사, 관사와 도치'),d4=rows.indexOf('Day 4 형용사, 부사와 비교 구문');
   assert.ok(d3>=0&&d4===d3+1,'학습 진도는 Day 3 다음에 Day 4: '+rows.slice(0,6).join(' / '));
-  assert.equal(menuDetail('#rangeList','Day 4 형용사, 부사와 비교 구문'),'전체 152문제, 첫 시도 0/152, 번호 순서로 안 푼 문제부터','Day 4 범위 줄');}
+  assert.equal(menuDetail('#rangeList','Day 4 형용사, 부사와 비교 구문'),'안 푼 핵심 문제 20/20, 첫 시도 0/20','Day 4 범위 줄');}
  // Day 5는 Day 4 바로 다음에 나오고, 아직 풀지 않은 196문제다.
  {const rows=nodes.get('#rangeList').all.filter(n=>n.tag==='button').map(n=>n.children[0]?._text),d4=rows.indexOf('Day 4 형용사, 부사와 비교 구문'),d5=rows.indexOf('Day 5 접속사, 관계사, 가정법과 도치');
   assert.ok(d4>=0&&d5===d4+1,'학습 진도는 Day 4 다음에 Day 5: '+rows.slice(0,7).join(' / '));
-  assert.equal(menuDetail('#rangeList','Day 5 접속사, 관계사, 가정법과 도치'),'전체 196문제, 첫 시도 0/196, 번호 순서로 안 푼 문제부터','Day 5 범위 줄');}
+  assert.equal(menuDetail('#rangeList','Day 5 접속사, 관계사, 가정법과 도치'),'안 푼 핵심 문제 20/20, 첫 시도 0/20','Day 5 범위 줄');}
  // Day 6, 7(v151)은 Day 5 바로 다음에 차례로 나오고, 아직 풀지 않은 220, 240문제다.
  {const rows=nodes.get('#rangeList').all.filter(n=>n.tag==='button').map(n=>n.children[0]?._text),d5=rows.indexOf('Day 5 접속사, 관계사, 가정법과 도치'),d6=rows.indexOf('Day 6 무작위 문법 포인트 찾기 훈련'),d7=rows.indexOf('Day 7 무작위 문법 포인트 찾기 훈련');
   assert.ok(d5>=0&&d6===d5+1&&d7===d6+1,'학습 진도는 Day 5 다음에 Day 6, 7: '+rows.slice(0,9).join(' / '));
-  assert.equal(menuDetail('#rangeList','Day 6 무작위 문법 포인트 찾기 훈련'),'전체 220문제, 첫 시도 0/220, 번호 순서로 안 푼 문제부터','Day 6 범위 줄');assert.equal(menuDetail('#rangeList','Day 7 무작위 문법 포인트 찾기 훈련'),'전체 240문제, 첫 시도 0/240, 번호 순서로 안 푼 문제부터','Day 7 범위 줄');}
+  assert.equal(menuDetail('#rangeList','Day 6 무작위 문법 포인트 찾기 훈련'),'안 푼 핵심 문제 20/20, 첫 시도 0/20','Day 6 범위 줄');assert.equal(menuDetail('#rangeList','Day 7 무작위 문법 포인트 찾기 훈련'),'안 푼 핵심 문제 20/20, 첫 시도 0/20','Day 7 범위 줄');}
  // Day 8, 9, 10(v204)은 Day 7 바로 다음, 89, 88, 86문제(v386부터 접지 않아 전체 수가 보인다).
  {const rows=nodes.get('#rangeList').all.filter(n=>n.tag==='button').map(n=>n.children[0]?._text),d7=rows.indexOf('Day 7 무작위 문법 포인트 찾기 훈련');
   assert.deepEqual(rows.slice(d7+1,d7+4),["Day 8 무작위 문법 포인트 찾기 훈련","Day 9 무작위 문법 포인트 찾기 훈련","Day 10 무작위 문법 포인트 찾기 훈련"],'Day 7 다음에 Day 8, 9, 10');
-  for(const n of ["Day 8 무작위 문법 포인트 찾기 훈련","Day 9 무작위 문법 포인트 찾기 훈련","Day 10 무작위 문법 포인트 찾기 훈련"]){const k={8:89,9:88,10:86}[n.split(' ')[1]];assert.equal(menuDetail('#rangeList',n),'전체 '+k+'문제, 첫 시도 0/'+k+', 번호 순서로 안 푼 문제부터',n+' 범위 줄');}}
+  for(const n of ["Day 8 무작위 문법 포인트 찾기 훈련","Day 9 무작위 문법 포인트 찾기 훈련","Day 10 무작위 문법 포인트 찾기 훈련"]){const k=20;assert.equal(menuDetail('#rangeList',n),'안 푼 핵심 문제 '+k+'/'+k+', 첫 시도 0/'+k,n+' 범위 줄');}}
  // Day 11(WEEK 03 실전문제 연습, 2026-10-07): Day 10 바로 다음, 83문제(v386부터 접지 않아 전체 수가 보인다).
  {const rows=nodes.get('#rangeList').all.filter(n=>n.tag==='button').map(n=>n.children[0]?._text);assert.equal(rows.indexOf('Day 11 실전문제 연습'),rows.indexOf('Day 10 무작위 문법 포인트 찾기 훈련')+1,'Day 10 다음에 Day 11');
-  assert.equal(menuDetail('#rangeList','Day 11 실전문제 연습'),'전체 83문제, 첫 시도 0/83, 번호 순서로 안 푼 문제부터','Day 11 범위 줄');}
+  assert.equal(menuDetail('#rangeList','Day 11 실전문제 연습'),'안 푼 핵심 문제 20/20, 첫 시도 0/20','Day 11 범위 줄');}
  // Day 12(WEEK 03 실전문제 연습, 2026-10-07): Day 11 바로 다음, 83문제(v386부터 접지 않아 전체 수가 보인다).
  {const rows=nodes.get('#rangeList').all.filter(n=>n.tag==='button').map(n=>n.children[0]?._text);assert.equal(rows.indexOf('Day 12 실전문제 연습'),rows.indexOf('Day 11 실전문제 연습')+1,'Day 11 다음에 Day 12');
-  assert.equal(menuDetail('#rangeList','Day 12 실전문제 연습'),'전체 83문제, 첫 시도 0/83, 번호 순서로 안 푼 문제부터','Day 12 범위 줄');}
+  assert.equal(menuDetail('#rangeList','Day 12 실전문제 연습'),'안 푼 핵심 문제 20/20, 첫 시도 0/20','Day 12 범위 줄');}
  // Day 13(WEEK 03 실전문제 연습, 2026-10-07): Day 12 바로 다음, 80문제(v386부터 접지 않아 전체 수가 보인다).
  {const rows=nodes.get('#rangeList').all.filter(n=>n.tag==='button').map(n=>n.children[0]?._text);assert.equal(rows.indexOf('Day 13 실전문제 연습'),rows.indexOf('Day 12 실전문제 연습')+1,'Day 12 다음에 Day 13');
-  assert.equal(menuDetail('#rangeList','Day 13 실전문제 연습'),'전체 80문제, 첫 시도 0/80, 번호 순서로 안 푼 문제부터','Day 13 범위 줄');}
+  assert.equal(menuDetail('#rangeList','Day 13 실전문제 연습'),'안 푼 핵심 문제 20/20, 첫 시도 0/20','Day 13 범위 줄');}
  // Day 14(WEEK 03 실전문제 연습, 2026-10-07): Day 13 바로 다음, 91문제(v386부터 접지 않아 전체 수가 보인다).
  {const rows=nodes.get('#rangeList').all.filter(n=>n.tag==='button').map(n=>n.children[0]?._text);assert.equal(rows.indexOf('Day 14 실전문제 연습'),rows.indexOf('Day 13 실전문제 연습')+1,'Day 13 다음에 Day 14');
-  assert.equal(menuDetail('#rangeList','Day 14 실전문제 연습'),'전체 91문제, 첫 시도 0/91, 번호 순서로 안 푼 문제부터','Day 14 범위 줄');}
+  assert.equal(menuDetail('#rangeList','Day 14 실전문제 연습'),'안 푼 핵심 문제 20/20, 첫 시도 0/20','Day 14 범위 줄');}
  // Day 15(WEEK 03 실전문제 연습, 2026-10-07): Day 14 바로 다음, 93문제(v386부터 접지 않아 전체 수가 보인다).
  {const rows=nodes.get('#rangeList').all.filter(n=>n.tag==='button').map(n=>n.children[0]?._text);assert.equal(rows.indexOf('Day 15 실전문제 연습'),rows.indexOf('Day 14 실전문제 연습')+1,'Day 14 다음에 Day 15');
-  assert.equal(menuDetail('#rangeList','Day 15 실전문제 연습'),'전체 93문제, 첫 시도 0/93, 번호 순서로 안 푼 문제부터','Day 15 범위 줄');}
+  assert.equal(menuDetail('#rangeList','Day 15 실전문제 연습'),'안 푼 핵심 문제 20/20, 첫 시도 0/20','Day 15 범위 줄');}
  // 문법 공식 훈련(v98): 마지막 Day(v115부터 Day 5, v151부터 Day 7, v204부터 Day 10) 다음에 ‘공식 훈련 새 문제 전체’ 범위, 그 아래 영역별로 접힌 공식 범위가 나온다. 공식 범위는 그 공식의 Day 문제와 새 문제를 함께 담는다.
  {const rows=nodes.get('#rangeList').all.filter(n=>n.tag==='button').map(n=>n.children[0]?._text),d7=rows.indexOf('Day 15 실전문제 연습'),f=rows.indexOf('공식 훈련 새 문제 전체');
   // 영작 연습(v400): Day 15와 공식 훈련 사이에 '영작 연습 Day N' 목록(채점 없는 외울 것 화면으로 연다).
   const w=rows.filter(t=>/^영작 연습 Day \d+$/.test(t));assert.ok(w.length>=2&&rows.indexOf(w[0])===d7+1&&rows.indexOf(w.at(-1))===d7+w.length,'Day 15 다음에 영작 연습: '+rows.slice(0,21).join(' / '));
   assert.ok(d7>=0&&f===d7+w.length+1,'영작 연습 다음에 공식 훈련: '+rows.slice(0,21).join(' / '));
   assert.equal(menuDetail('#rangeList','영작 연습 Day 1'),'51문장, 우리말과 재료를 보고 영작','영작 연습 Day 1 줄');
-  assert.equal(menuDetail('#rangeList','공식 훈련 새 문제 전체'),'전체 364문제, 첫 시도 0/364, 번호 순서로 안 푼 문제부터','공식 훈련 새 문제 범위 줄');
-  assert.equal(rows.filter(t=>run('ENGLISH_FORMULAS.areas.flatMap(a=>a.rules.map(r=>r.title))').includes(t)).length,89,'공식 범위 89개');}
+  assert.equal(menuDetail('#rangeList','공식 훈련 새 문제 전체'),'안 푼 핵심 문제 20/20, 첫 시도 0/20','공식 훈련 새 문제 범위 줄');
+  assert.equal(rows.filter(t=>run('ENGLISH_FORMULAS.areas.flatMap(a=>a.rules.map(r=>r.title))').includes(t)).length,66,'공식 범위 66개(v502: 핵심 문제가 없는 공식 범위는 줄이 없다)');}
  run("go('progress')");assert.equal(nodes.get('#total')._text,String(run('questionCount(data.cards.filter(isPlayable))')),'진행상황의 전체 문제');
- assert.equal(nodes.get('#done')._text,'60','진행상황의 오늘 푼 문제');
+ assert.equal(nodes.get('#done')._text,'20','진행상황의 오늘 푼 문제');
  for(const sel of ['#subjectList','#subjectSummary','#rangeList','#subjectStats','#card','#retryStatus'])assert.ok(!/문항|카드/.test(texts(sel)),sel+'에 문항/카드라는 말이 보인다: '+texts(sel).slice(0,120));
  run("go('quiz')");
 }
@@ -155,7 +157,7 @@ const paperOrder=Array.from(run("catalogOrder(data.cards.filter(c=>isPlayable(c)
 assert.equal(paperOrder.length,20,'2026 지방직 9급 컴퓨터일반 수록 문항 수(2026-10-16 표 문제 16번을 실어 20)');
 assert.deepEqual(paperOrder,[...paperOrder].sort(),'회차 순서는 원문 문항 번호 순이다');
 assert.equal(nodes.get('#retryStatus')._text,'','회차에서는 재시도, 형제 대기 안내가 뜨지 않는다');
-assert.equal(nodes.get('#orderStatus')._text,'1/20 (원문 순서 그대로)');
+assert.equal(nodes.get('#orderStatus')._text,'1/20 (안 푼 문제만, 원문 순서)');
 const firstQuiz=run('data.activePractice.exercise');
 assert.equal(firstQuiz.fixedOrder,true,'공식 보기는 순서를 섞지 않는다');
 assert.deepEqual(Array.from(firstQuiz.choices),Array.from(run("QUIZ_OPTIONS["+JSON.stringify(paperOrder[0])+"].choices")),'보기는 원문 그대로 나온다');
@@ -164,19 +166,16 @@ assert.ok(Array.from(firstQuiz.choices).every((c,i)=>c.startsWith(['①','②','
 const paperServed=[];
 while(run('data.activePractice')&&paperServed.length<40){paperServed.push(run('data.activePractice.cardId'));answerCurrent(paperServed.length%4===0);}
 assert.deepEqual(paperServed,paperOrder,'1번부터 마지막 번호까지 한 번씩, 원문 순서 그대로');
-assert.ok(screen().includes('이 회차를 끝까지 풀었어요'),'회차 끝 화면: '+screen().slice(0,60));
-// 어제 맞힌 문제가 아니라 방금 맞힌 문제여도, 회차를 다시 열면 제자리에 다시 나온다.
+assert.ok(screen().includes('이 회차를 모두 풀었어요'),'회차 끝 화면: '+screen().slice(0,60));
+// v502(사용자 2026-12-09 "문제 풀엇던거는 다시 안나오게"): 다 푼 회차를 다시 열면 문제를 내지 않고 다 풀었다고만 알린다.
 openPaper();
 assert.equal(fetched.length,1,'이미 받은 회차는 다시 받지 않는다');
-assert.equal(run('data.activePractice.cardId'),paperOrder[0],'회차를 다시 열면 언제나 1번부터');
-assert.equal(run("reviewQueue(data.cards.filter(inCurrent)).ready.some(c=>c.id==="+JSON.stringify(paperOrder[0])+")"),false,'복습 대기열에 없는 문제도 회차에서는 제자리에 나온다');
-const secondPass=[];
-while(run('data.activePractice')&&secondPass.length<40){secondPass.push(run('data.activePractice.cardId'));answerCurrent(false);}
-assert.deepEqual(secondPass,paperOrder,'두 번째로 열어도 같은 순서로 전부 나온다');
-// 답안은 평소와 똑같이 기록되고(약점 분석이 그대로 돌아간다), 같은 날 두 바퀴가 간격을 부풀리지 않는다.
+assert.ok(!run('data.activePractice'),'다 푼 회차를 다시 열어도 푼 문제는 다시 나오지 않는다');
+assert.ok(screen().includes('이 회차를 모두 풀었어요'),'다시 연 회차의 끝 화면');
+// 답안은 평소와 똑같이 기록된다(약점 분석이 그대로 돌아간다).
 const paperState=run('structuredClone(data)'),todayStamp=run('day()'),nextDay=run('plus(day(),1)');
 const paperRows=paperState.history.filter(h=>paperOrder.includes(h.cardId));
-assert.equal(paperRows.length,paperOrder.length*2,'두 바퀴 모두 평소와 같은 기록으로 남는다');
+assert.equal(paperRows.length,paperOrder.length,'한 바퀴가 평소와 같은 기록으로 남는다');
 assert.ok(paperRows.every(h=>h.mode==='quiz'&&h.detail&&h.detail.exerciseId),'기록에는 평소처럼 채점 상세가 들어 있다');
 assert.ok(paperRows.every(h=>h.date===todayStamp));
 for(const c of paperState.cards.filter(c=>paperOrder.includes(c.id))){
@@ -196,29 +195,29 @@ const paperImg=doc.querySelector('#card .paper-image img');paperImg.complete=tru
 const roundServed=[];
 while(run('data.activePractice')&&roundServed.length<5){roundServed.push(run('data.activePractice.cardId'));answerCurrent(roundServed.length===2);}
 assert.deepEqual(roundServed,roundOrder.slice(0,5),'한능검 회차도 순서대로 나온다');
-assert.equal(nodes.get('#orderStatus')._text,'6/50 (원문 순서 그대로)');
+assert.equal(nodes.get('#orderStatus')._text,'1/45 (안 푼 문제만, 원문 순서)','푼 5문제는 빠지고 남은 45문제의 첫째');
 const roundStats=run("Hanneung.stats(79,data.history)");
 assert.equal(roundStats.answered,5,'회차 점수는 첫 시도 기준으로 그대로 계산된다');
 assert.equal(roundStats.total,50);
 assert.ok(roundStats.points>0&&roundStats.points<100,'맞힌 문항만큼의 공식 배점: '+roundStats.points);
 run("openScope({subject:'한국사',round:'79'})");
 assert.equal(run('data.activePractice.cardId'),'hanneung-79-06','풀던 회차를 다시 열면 마지막으로 푼 다음 번호부터(v274)');
-assert.equal(nodes.get('#orderStatus')._text,'6/50 (원문 순서 그대로)');
+assert.equal(nodes.get('#orderStatus')._text,'1/45 (안 푼 문제만, 원문 순서)');
 // 다른 기기에서 처음 여는 것과 같다: 세션 위치가 없어도 푼 기록만으로 같은 자리를 찾는다.
 run('paperCursor=null');run('render()');assert.equal(run('data.activePractice.cardId'),'hanneung-79-06','세션 위치 없이도 기록에서 자리를 찾는다');
 // 번호 고르기, 건너뛰기, 이전: 답을 기록하지 않고 자리만 옮긴다.
 {const nav=()=>nodes.get('#card').all.find(n=>n.className==='paper-nav'),rowsBefore=run('data.history.length');
  assert.ok(nav(),'회차 문제 화면에는 번호 이동 줄이 있다');
- const [prevB,pick,skipB]=nav().children;assert.equal(pick.children.length,50);assert.equal(pick.children[21]._text,'22번');assert.equal(pick.value,'5');
+ const [prevB,pick,skipB]=nav().children;assert.equal(pick.children.length,45,'번호 고르기에도 안 푼 문제만');assert.equal(pick.children[16]._text,'22번');assert.equal(pick.value,'0');
  skipB.onclick();assert.equal(run('data.activePractice.cardId'),'hanneung-79-07','건너뛰기는 다음 번호로');
  nav().children[0].onclick();assert.equal(run('data.activePractice.cardId'),'hanneung-79-06','이전은 앞 번호로');
- {const p=nav().children[1];p.value='21';p.onchange();}assert.equal(run('data.activePractice.cardId'),'hanneung-79-22','번호를 고르면 그 번호로');
- assert.equal(nodes.get('#orderStatus')._text,'22/50 (원문 순서 그대로)');
+ {const p=nav().children[1];p.value='16';p.onchange();}assert.equal(run('data.activePractice.cardId'),'hanneung-79-22','번호를 고르면 그 번호로');
+ assert.equal(nodes.get('#orderStatus')._text,'17/45 (안 푼 문제만, 원문 순서)');
  assert.equal(run('data.history.length'),rowsBefore,'자리만 옮기면 기록은 늘지 않는다');
  const img=doc.querySelector('#card .paper-image img');img.complete=true;img.naturalWidth=1;answerCurrent(true);
  assert.equal(run('data.activePractice.cardId'),'hanneung-79-23','옮긴 자리에서 풀면 그다음 번호로 이어진다');
- {const p=nav().children[1];p.value='0';p.onchange();}assert.equal(run('data.activePractice.cardId'),'hanneung-79-01','1번으로도 돌아갈 수 있다');
- assert.equal(nav().children[0].disabled,true,'1번에서는 이전을 누를 수 없다');}
+ {const p=nav().children[1];p.value='0';p.onchange();}assert.equal(run('data.activePractice.cardId'),'hanneung-79-06','안 푼 첫 문제로 돌아갈 수 있다');
+ assert.equal(nav().children[0].disabled,true,'첫 문제에서는 이전을 누를 수 없다');}
 // 회차 파일을 받지 못하면(오프라인, 서버 오류) 문제 대신 다시 불러오기 버튼을 보여 주고, 누르면 다시 받는다.
 const englishPaper=run("Gichul.forSubject('영어')[0].id");
 failNextFetch=true;
@@ -289,28 +288,28 @@ run("openScope({subject:'한국사',round:'lecture-02'})");
  assert.equal(heads[0],'논리 독해','국어 범위 화면의 첫 묶음: '+heads.slice(0,3).join(' / '));
  const rows=rangeRows();
  assert.deepEqual(rows.slice(0,6),['1장 논증의 개념과 유형','2장 명제 논리','3장 정언 논리','4장 술어 논리','5장 귀납 논증','6장 논리의 오류'],'논리 독해는 1장부터 6장까지 차례로: '+rows.slice(0,7).join(' / '));
- assert.equal(rowDetail('1장 논증의 개념과 유형'),'전체 31문제, 첫 시도 0/31, 번호 순서로 안 푼 문제부터','1장 범위 줄');
- assert.equal(rowDetail('2장 명제 논리'),'전체 179문제, 첫 시도 0/179, 번호 순서로 안 푼 문제부터','2장 범위 줄');
- assert.equal(rowDetail('3장 정언 논리'),'전체 181문제, 첫 시도 0/181, 번호 순서로 안 푼 문제부터','3장 범위 줄');
- assert.equal(rowDetail('4장 술어 논리'),'전체 147문제, 첫 시도 0/147, 번호 순서로 안 푼 문제부터','4장 범위 줄');
- assert.equal(rowDetail('5장 귀납 논증'),'전체 128문제, 첫 시도 0/128, 번호 순서로 안 푼 문제부터','5장 범위 줄');
- assert.equal(rowDetail('6장 논리의 오류'),'전체 329문제, 첫 시도 0/329, 번호 순서로 안 푼 문제부터','6장 범위 줄');
+ assert.equal(rowDetail('1장 논증의 개념과 유형'),'안 푼 핵심 문제 20/20, 첫 시도 0/20','1장 범위 줄');
+ assert.equal(rowDetail('2장 명제 논리'),'안 푼 핵심 문제 20/20, 첫 시도 0/20','2장 범위 줄');
+ assert.equal(rowDetail('3장 정언 논리'),'안 푼 핵심 문제 20/20, 첫 시도 0/20','3장 범위 줄');
+ assert.equal(rowDetail('4장 술어 논리'),'안 푼 핵심 문제 20/20, 첫 시도 0/20','4장 범위 줄');
+ assert.equal(rowDetail('5장 귀납 논증'),'안 푼 핵심 문제 20/20, 첫 시도 0/20','5장 범위 줄');
+ assert.equal(rowDetail('6장 논리의 오류'),'안 푼 핵심 문제 20/20, 첫 시도 0/20','6장 범위 줄');
  assert.equal(rows[6],'독해 1장 독해의 원리','제2편 독해 1장은 논리 6장 바로 다음 줄: '+rows.slice(0,8).join(' / '));
- assert.equal(rowDetail('독해 1장 독해의 원리'),'전체 444문제, 첫 시도 0/444, 번호 순서로 안 푼 문제부터','독해 1장 범위 줄');
+ assert.equal(rowDetail('독해 1장 독해의 원리'),'안 푼 핵심 문제 20/20, 첫 시도 0/20','독해 1장 범위 줄');
  assert.equal(rows[7],'독해 2장 독해와 논증','독해 2장은 독해 1장 바로 다음 줄');assert.equal(rows[8],'독해 3장 실전 독해 훈련','독해 3장은 독해 2장 바로 다음 줄');
   // 국어 문법: 독해 3장 다음 '국어 문법' 묶음에 장 순서대로. 89, 91문제(v386부터 접지 않아 전체 수가 보인다).
   assert.equal(rows[9],'국어 문법 1장 음운론','문법 1장은 독해 3장 다음');assert.equal(rows[10],'국어 문법 2장 형태론','문법 2장은 문법 1장 다음');
-  assert.equal(rowDetail('국어 문법 1장 음운론'),'전체 89문제, 첫 시도 0/89, 번호 순서로 안 푼 문제부터','문법 1장 범위 줄');assert.equal(rowDetail('국어 문법 2장 형태론'),'전체 91문제, 첫 시도 0/91, 번호 순서로 안 푼 문제부터','문법 2장 범위 줄');
+  assert.equal(rowDetail('국어 문법 1장 음운론'),'안 푼 핵심 문제 20/20, 첫 시도 0/20','문법 1장 범위 줄');assert.equal(rowDetail('국어 문법 2장 형태론'),'안 푼 핵심 문제 20/20, 첫 시도 0/20','문법 2장 범위 줄');
   // 2026-10-07 국어 묶음: 문법 2장 다음 줄부터 문법 3장('국어 문법' 묶음), 공문서 수정 1~3장('국어 공문서 수정'), 어휘 1~2장('국어 어휘').
   {const at=rows.indexOf('국어 문법 2장 형태론');assert.deepEqual(rows.slice(at+1,at+7),["국어 문법 3장 통사론","국어 공문서 수정 1장 올바른 문장 쓰기","국어 공문서 수정 2장 문장 부호 바로 쓰기","국어 공문서 수정 3장 〈한글 맞춤법〉 바로 쓰기","국어 어휘 1장 구별해서 써야 하는 주요 어휘","국어 어휘 2장 독해에 필요한 주요 한자 어휘"],'문법 2장 다음에 새 단원 여섯');
-   for(const [t,k] of [["국어 문법 3장 통사론",149],["국어 공문서 수정 1장 올바른 문장 쓰기",103],["국어 공문서 수정 2장 문장 부호 바로 쓰기",79],["국어 공문서 수정 3장 〈한글 맞춤법〉 바로 쓰기",184],["국어 어휘 1장 구별해서 써야 하는 주요 어휘",112],["국어 어휘 2장 독해에 필요한 주요 한자 어휘",205]])assert.equal(rowDetail(t),'전체 '+k+'문제, 첫 시도 0/'+k+', 번호 순서로 안 푼 문제부터',t+' 범위 줄');
+   for(const [t,k] of [["국어 문법 3장 통사론",20],["국어 공문서 수정 1장 올바른 문장 쓰기",20],["국어 공문서 수정 2장 문장 부호 바로 쓰기",20],["국어 공문서 수정 3장 〈한글 맞춤법〉 바로 쓰기",20],["국어 어휘 1장 구별해서 써야 하는 주요 어휘",20],["국어 어휘 2장 독해에 필요한 주요 한자 어휘",20]])assert.equal(rowDetail(t),'안 푼 핵심 문제 '+k+'/'+k+', 첫 시도 0/'+k,t+' 범위 줄');
    assert.ok(heads.includes('국어 공문서 수정')&&heads.includes('국어 어휘'),'새 범위 묶음 둘');}
- assert.equal(rowDetail('독해 2장 독해와 논증'),'전체 122문제, 첫 시도 0/122, 번호 순서로 안 푼 문제부터','독해 2장 범위 줄');assert.equal(rowDetail('독해 3장 실전 독해 훈련'),'전체 354문제, 첫 시도 0/354, 번호 순서로 안 푼 문제부터','독해 3장 범위 줄');
+ assert.equal(rowDetail('독해 2장 독해와 논증'),'안 푼 핵심 문제 20/20, 첫 시도 0/20','독해 2장 범위 줄');assert.equal(rowDetail('독해 3장 실전 독해 훈련'),'안 푼 핵심 문제 20/20, 첫 시도 0/20','독해 3장 범위 줄');
  assert.ok(rows.includes('국어 전체')&&heads.some(h=>h.startsWith('기출: 회차별')),'국어 기출과 국어 전체 범위는 그대로 있다');
  const rangeText=[...nodes.get('#rangeList').all.map(n=>n._text)].join(' | ');assert.ok(!/문항|카드/.test(rangeText),'국어 범위 화면에 문항/카드라는 말이 없다');
  run("openScope({subject:'국어',topic:'논리 2장'})");
  assert.equal(nodes.get('#scopeLabel')._text,'국어 논리 독해 2장 명제 논리','범위 이름');
- assert.equal(run("data.cards.filter(c=>isPlayable(c)&&inCurrent(c)).length"),179,'2장 범위는 179문제(문제 하나 = 카드 하나)');
+ assert.equal(run("data.cards.filter(c=>isPlayable(c)&&inCurrent(c)).length"),20,'2장 범위는 핵심 20문제(v502, 문제 하나 = 카드 하나)');
  assert.ok(run("data.cards.filter(c=>isPlayable(c)&&inCurrent(c)).every(c=>c.subject==='국어'&&PRACTICE_BANK[c.id].topic==='논리 2장')"),'2장 범위에는 국어 2장 문제만 있다');
  const koId=run('data.activePractice.cardId'),koQuiz=run('data.activePractice.exercise');
  assert.ok(koId.startsWith('ko-logic2-'),'2장 범위의 첫 문제: '+koId);assert.equal(koQuiz.type,'choice');assert.equal(koQuiz.choices.length,4);
@@ -333,7 +332,7 @@ run("openScope({subject:'한국사',round:'lecture-02'})");
  // 3장 정언 논리: 181문제가 모두 국어 3장이고, 맞힌 답의 해설 화면에도 정리, 출처가 나오며 문항/카드라는 말은 없다.
  run("openScope({subject:'국어',topic:'논리 3장'})");
  assert.equal(nodes.get('#scopeLabel')._text,'국어 논리 독해 3장 정언 논리','3장 범위 이름');
- assert.equal(run("data.cards.filter(c=>isPlayable(c)&&inCurrent(c)).length"),181,'3장 범위는 181문제(문제 하나 = 카드 하나)');
+ assert.equal(run("data.cards.filter(c=>isPlayable(c)&&inCurrent(c)).length"),20,'3장 범위는 핵심 20문제(v502, 문제 하나 = 카드 하나)');
  assert.ok(run("data.cards.filter(c=>isPlayable(c)&&inCurrent(c)).every(c=>c.subject==='국어'&&PRACTICE_BANK[c.id].topic==='논리 3장')"),'3장 범위에는 국어 3장 문제만 있다');
  const k3Id=run('data.activePractice.cardId'),k3Quiz=run('data.activePractice.exercise');
  assert.ok(k3Id.startsWith('ko-logic3-'),'3장 범위의 첫 문제: '+k3Id);assert.equal(k3Quiz.type,'choice');assert.equal(k3Quiz.choices.length,4);
@@ -351,7 +350,7 @@ run("openScope({subject:'한국사',round:'lecture-02'})");
   assert.ok(s.includes(src),'해설 화면에 조문 인용 출처 줄이 그대로: '+id);assert.ok(!/문항|카드/.test(s),'정보보호론 해설 화면에 문항/카드라는 말이 없다');}
  next();
  // 4장 술어 논리 147문제 / 5장 귀납 논증 128문제: 범위 이름, 문제 수가 맞고, 범위 안의 첫 문제가 그 장의 4지선다다.
- for(const [topic,title,n,prefix] of [['논리 4장','4장 술어 논리',147,'ko-logic4-'],['논리 5장','5장 귀납 논증',128,'ko-logic5-'],['논리 6장','6장 논리의 오류',329,'ko-logic6-'],['독해 1장','독해 1장 독해의 원리',444,'ko-read1-'],['독해 2장','독해 2장 독해와 논증',122,'ko-read2-'],['독해 3장','독해 3장 실전 독해 훈련',354,'ko-read3']]){
+ for(const [topic,title,n,prefix] of [['논리 4장','4장 술어 논리',20,'ko-logic4-'],['논리 5장','5장 귀납 논증',20,'ko-logic5-'],['논리 6장','6장 논리의 오류',20,'ko-logic6-'],['독해 1장','독해 1장 독해의 원리',20,'ko-read1-'],['독해 2장','독해 2장 독해와 논증',20,'ko-read2-'],['독해 3장','독해 3장 실전 독해 훈련',20,'ko-read3']]){
   run('openScope({subject:\'국어\',topic:'+JSON.stringify(topic)+'})');
   assert.equal(nodes.get('#scopeLabel')._text,'국어 논리 독해 '+title,topic+' 범위 이름');
   assert.equal(run('data.cards.filter(c=>isPlayable(c)&&inCurrent(c)).length'),n,topic+' 범위 문제 수');
@@ -446,63 +445,56 @@ run("openScope({subject:'한국사',round:'lecture-02'})");
  const en=titles();assert.ok(en.includes('영어 어법 공식')&&!en.some(t=>t.startsWith('정언')),'영어 화면은 영어 목록만: '+en.join(' | '));
  run("go('home','')");
 }
-// v386 번호 순서(사용자 2026-10-18 "옵션도 많고… 사용자에게 맡기고 전적만"): 회차가 아닌 범위도 번호 순서로, 안 푼 첫 문제부터 낸다.
-// 대기열 모드, 외운 문제도 풀기, 더 풀기 옵션은 숨기고 오답/찍음 필터만 보인다. 건너뛰기, 이전, 번호 고르기는 자리만 옮긴다.
+// v502(사용자 2026-12-09 "문제 풀엇던거는 다시 안나오게 … 기존 코드 옵션 다 걷어내고"): 한 번이라도 푼 문제(맞힘, 틀림 모두)는 다시 내지 않는다.
+// 안 푼 문제만 번호 순서로 낸다. 대기열 모드, 외운 문제도 풀기, 틀렸거나 찍은 문제만 옵션은 지웠다. 건너뛰기, 이전, 번호 고르기는 안 푼 문제 사이에서 자리만 옮긴다.
 {
  run("openScope({subject:'영어',topic:'Day 2'})");
  const inside=Array.from(run("catalogOrder(data.cards.filter(c=>isPlayable(c)&&inCurrent(c))).map(c=>c.id)"));
  assert.ok(inside.length>=6,'Day 2 범위 카드 수: '+inside.length);
  const outside=run("data.cards.filter(c=>isPlayable(c)&&!inCurrent(c)).map(c=>c.id)[0]");
- // 1, 2, 5번에 옛 오답 기록을 심는다(범위 밖 기록도 하나). 안 푼 첫 문제는 3번이다.
+ // 1, 2, 5번에 옛 오답 기록을 심는다(범위 밖 기록도 하나). 안 푼 문제는 3, 4, 6번 ….
  const rows=[[inside[0],2],[inside[4],3],[inside[1],1],[outside,5]],history=[];
  for(const [cardId,n] of rows)for(let i=0;i<n;i++)history.push({id:'wq-'+history.length,cardId,date:'2026-01-05',at:'2026-01-05T03:00:00.000Z',result:'wrong',mode:'quiz'});
  run("(()=>{const s=structuredClone(data);s.history="+JSON.stringify(history)+";commit(s);paperCursor=null;render();})()");
- assert.equal(run('data.activePractice.cardId'),inside[2],'회차가 아닌 범위는 안 푼 첫 문제(3번)부터');
- assert.equal(nodes.get('#orderStatus')._text,'3/'+inside.length+' (번호 순서)','진행 줄: 범위 안 차례');
- assert.equal(run("countLine(data.cards.filter(c=>isPlayable(c)&&inCurrent(c)))"),'안 푼 문제 '+(inside.length-3)+'/'+inside.length,'안 푼 문제 수는 기록이 한 번도 없는 문제');
- for(const sel of ['#queueModeLabel','#masteredLabel','#moreLabel'])assert.equal(nodes.get(sel).hidden,true,sel+'는 숨김(고를 수 없음)');
- assert.equal(nodes.get('#paperWrongLabel').hidden,false,'오답이 있는 범위는 필터 표시');assert.equal(run('paperWrongOnly'),false,'기본 필터 꺼짐');
+ const fresh=inside.filter(id=>![inside[0],inside[1],inside[4]].includes(id));
+ assert.equal(run('data.activePractice.cardId'),inside[2],'안 푼 첫 문제(3번)부터');
+ assert.equal(nodes.get('#orderStatus')._text,'1/'+fresh.length+' (안 푼 문제만, 번호 순서)','진행 줄: 안 푼 문제 안의 차례');
+ assert.equal(run("countLine(data.cards.filter(c=>isPlayable(c)&&inCurrent(c)))"),'안 푼 핵심 문제 '+(inside.length-3)+'/'+inside.length,'안 푼 문제 수는 기록이 한 번도 없는 문제');
+ assert.equal(nodes.get('#moreLabel').hidden,true,'더 풀기 줄은 숨김');
+ {const html=fs.readFileSync(__dirname+'/index.html','utf8');for(const id of ['queueModeLabel','masteredLabel','paperWrongLabel'])assert.ok(!html.includes('id="'+id+'"'),id+' 옵션은 지웠다');}
+ for(const name of ['setQueueMode','queueMode','reviewQueue','paperWrongOnly','paperRestart','partRound'])assert.equal(run('typeof '+name),'undefined',name+'는 지웠다');
  const nav=()=>nodes.get('#card').all.find(n=>n.className==='paper-nav'),rowsBefore=run('data.history.length');
- assert.ok(nav(),'회차가 아닌 범위에도 번호 이동 줄이 있다');
- {const [prevB,pick,skipB]=nav().children;assert.equal(prevB._text,'← 이전');assert.equal(skipB._text,'건너뛰기 →');assert.equal(pick.children.length,inside.length);assert.equal(pick.children[0]._text,'1번','번호는 범위 안 차례');assert.equal(pick.value,'2');
+ assert.ok(nav(),'번호 이동 줄이 있다');
+ {const [prevB,pick,skipB]=nav().children;assert.equal(prevB._text,'← 이전');assert.equal(skipB._text,'건너뛰기 →');assert.equal(pick.children.length,fresh.length,'번호 고르기에도 안 푼 문제만');assert.equal(pick.value,'0');assert.equal(prevB.disabled,true);
   skipB.onclick();}
- assert.equal(run('data.activePractice.cardId'),inside[3],'건너뛰기는 다음 번호로');
- nav().children[0].onclick();nav().children[0].onclick();assert.equal(run('data.activePractice.cardId'),inside[1],'이전은 앞 번호로(푼 문제에도 갈 수 있다)');
+ assert.equal(run('data.activePractice.cardId'),fresh[1],'건너뛰기는 다음 안 푼 문제로');
+ nav().children[0].onclick();assert.equal(run('data.activePractice.cardId'),fresh[0],'이전은 앞의 안 푼 문제로');
  assert.equal(run('data.history.length'),rowsBefore,'자리만 옮기면 기록은 늘지 않는다');
- answerCurrent(false);assert.equal(run('data.activePractice.cardId'),inside[2],'옮긴 자리에서 풀면 그다음 번호로');
- // 처음 푸는 문제에는 '처음 푸는 문제' 줄, 기록이 있는 문제에는 지난 풀이 줄.
  assert.ok(nodes.get('#card').all.some(n=>n.className==='past-record past-new'&&n._text==='처음 푸는 문제'),'처음 푸는 문제 줄');
- nav().children[0].onclick();assert.ok(!nodes.get('#card').all.some(n=>n.className==='past-record past-new'),'기록이 있는 문제에는 처음 푸는 문제 줄이 없다');
- // 파트 고르기(part-picker): 범위 전체 줄과 범위에 든 파트들.
+ answerCurrent(false);assert.equal(run('data.activePractice.cardId'),fresh[1],'풀면(틀려도) 다음 안 푼 문제로');
+ // 방금 푼 문제와 옛 기록이 있는 문제는 범위를 다시 열어도, 끝까지 풀어도 다시 나오지 않는다.
+ const solved=new Set([inside[0],inside[1],inside[4],fresh[0]]);
+ run("openScope({subject:'영어',topic:'Day 2'})");assert.equal(run('data.activePractice.cardId'),fresh[1],'다시 열면 안 푼 첫 문제');
+ {const served=[];while(run('data.activePractice')&&served.length<inside.length+5){served.push(run('data.activePractice.cardId'));answerCurrent(served.length%2===0);}
+  assert.deepEqual(served,fresh.slice(1),'남은 안 푼 문제만 번호 순서로 한 번씩');assert.ok(served.every(id=>!solved.has(id)),'푼 문제는 다시 나오지 않는다');}
+ assert.ok(screen().includes('이 범위 문제를 모두 풀었어요'),'다 풀면 끝 화면: '+screen().slice(0,60));
+ run("openScope({subject:'영어',topic:'Day 2'})");assert.ok(!run('data.activePractice'),'다 푼 범위를 다시 열어도 문제를 내지 않는다');
+ // 파트 고르기(part-picker)는 문제가 있는 범위에서: Day 3로 확인한다.
+ run("openScope({subject:'영어',topic:'Day 3'})");
  const picker=nodes.get('#card').all.find(n=>n.className==='part-picker');
  assert.ok(picker,'파트 고르기가 있다');{const sel=picker.children[1];assert.match(sel.children[0]._text,/^범위 전체 \(\d+파트\)$/,'파트 고르기 첫 줄');
   const pid=sel.children[1].value;sel.value=pid;sel.onchange();assert.equal(run('scopeOf().round'),'part-'+pid,'파트를 고르면 그 파트 범위');
   const back=nodes.get('#card').all.find(n=>n.className==='part-picker').children[1];assert.equal(back.children[0]._text,'← 파트 고르기 전 범위로');back.value='';back.onchange();
-  assert.equal(run('scopeOf().topic'),'Day 2','파트 고르기 전 범위로 돌아온다');}
- // 대기열 모드 고르기는 사라졌다: 옛 저장에 모드가 남아 있어도 번호 순서다.
- run("(()=>{const s=structuredClone(data);s.queueModes={'영어':'wrong'};commit(s);paperCursor=null;render();})()");
- assert.equal(nodes.get('#queueModeLabel').hidden,true,'옛 모드가 남아 있어도 모드 고르기는 숨김');
- assert.ok(inside.includes(run('data.activePractice.cardId'))&&/ \(번호 순서\)$/.test(nodes.get('#orderStatus')._text),'옛 모드가 남아 있어도 번호 순서: '+nodes.get('#orderStatus')._text);
- run("(()=>{const s=structuredClone(data);delete s.queueModes;commit(s);})()");
- assert.throws(()=>run("validateBackup({version:3,cards:[],history:[],queueModes:{'영어':'nope'}})"),/대기열/,'잘못된 과목별 모드는 거절(옛 저장 읽기)');
+  assert.equal(run('scopeOf().topic'),'Day 3','파트 고르기 전 범위로 돌아온다');}
+ // 옛 저장에 남은 모드 칸은 읽지 않는다(백업 읽기도 거절하지 않는다).
+ run("(()=>{const s=structuredClone(data);s.queueModes={'영어':'wrong'};s.includeMastered=true;commit(s);paperCursor=null;render();})()");
+ assert.ok(/ \(안 푼 문제만, 번호 순서\)$/.test(nodes.get('#orderStatus')._text),'옛 모드가 남아 있어도 안 푼 문제만: '+nodes.get('#orderStatus')._text);
+ run("(()=>{const s=structuredClone(data);delete s.queueModes;delete s.includeMastered;commit(s);})()");
+ assert.doesNotThrow(()=>run("validateBackup({version:3,cards:[],history:[],queueModes:{'영어':'nope'},includeMastered:5})"),'옛 옵션 칸이 있는 백업도 읽는다');
  // 화면 아래 출처 줄은 과목을 따른다(2026-09-24 신고: 국어를 푸는데 국사편찬위원회가 떠 있었다).
  assert.equal(run("footerText('국어')"),'자체 제작 복습 문제, 인사혁신처 공개 9급 기출');assert.equal(run("footerText('영어')"),'자체 제작 복습 문제, 인사혁신처 공개 9급 기출');
  assert.equal(run("footerText('컴퓨터일반')"),'자체 제작 복습 문제, 인사혁신처 공개 9급 기출');assert.match(run("footerText('한국사')"),/국사편찬위원회/);assert.equal(run("footerText('정보보호론')"),'자체 제작 복습 문제, 인사혁신처 공개 9급 기출');
- // 기출 회차도 모드 고르기가 없다.
- run("openScope({subject:'한국사',round:79})");
- assert.equal(nodes.get('#queueModeLabel').hidden,true,'기출 회차에서는 모드 선택을 숨긴다');
 }
-// v131 외운 문제: 특정 범위에서는 옵션을 켜야만 나오고, 과목 전체에서는 하루 7분의 1 정도만 섞인다.
-{const mq=run(`(()=>{const c=data.cards.find(c=>isPlayable(c)&&PRACTICE_BANK[c.id]);const m={...c,streak:4,due:day(),retryAt:undefined,pendingAttempt:undefined};const off=reviewQueue([m],true).ready.length;data.includeMastered=true;const on=reviewQueue([m],true).ready.length;delete data.includeMastered;const wide=reviewQueue([m],false).ready.length;return [off,on,wide,dailyPick(m.id)?1:0];})()`);
- assert.equal(mq[0],0,'mastered question hidden in a range');assert.equal(mq[1],1,'shown when the option is on');assert.equal(mq[2],mq[3],'subject-wide: only on its random day');
- const share=run(`(()=>{let n=0;for(let i=0;i<7000;i++)if(dailyPick('x'+i))n++;return n;})()`);assert.ok(share>800&&share<1200,'about one in seven: '+share);}
-// v195 많이 푼 문제는 뒤로: 복습일이 된 문제끼리는 푼 횟수가 적은 것부터, 풀던 문제, 5분 재시도는 그대로 앞, 빠지는 문제 없음.
-{const r=run(`(()=>{const d=day(),base=data.cards.filter(c=>PRACTICE_BANK[c.id]).slice(0,4).map(c=>({...c,streak:1,due:d,retryAt:undefined,pendingAttempt:undefined}));
- const [a,b,c,e]=base;const keep=data.history;data.history=[...keep,...[a,a,a,b,b,e].map((x,i)=>({cardId:x.id,date:'2026-01-0'+(i+1),at:'2026-01-0'+(i+1)+'T00:00:00Z',result:'correct',mode:'quiz'}))];
- const retry={...e,retryAt:new Date(Date.now()-1000).toISOString()};
- const order=fewerSolvesFirst([a,b,c]).map(x=>x.id),withRetry=fewerSolvesFirst([a,b,retry]).map(x=>x.id);data.history=keep;
- return {order,withRetry,want:[c.id,b.id,a.id],wantR:[e.id,b.id,a.id]};})()`);
- assert.deepEqual(r.order,r.want,'푼 횟수 적은 문제 먼저(0 → 2 → 3번)');assert.deepEqual(r.withRetry,r.wantR,'5분 재시도는 푼 횟수와 상관없이 앞');}
 // v281: 문화유산 이름이 첫 칸인 줄 아래에 사진 줄이 붙는다. 요약 정리 표와 이름이 없는 줄에는 붙지 않는다. 대응표의 파일은 모두 있다.
 {const t=run("basicsHistTable({title:'탑',head:['탑','단서'],rows:[['익산 미륵사지 석탑','돌'],['없는 탑','돌'],['공주 무령왕릉','벽돌']]})");
  assert.equal(t.children.length,6,'머리 1 + 줄 3 + 사진 줄 2');assert.ok(t.classes.has('b-photos'),'사진이 있는 표 표시');const p=t.children[2];assert.equal(p.className,'b-photo','둘째 줄 아래가 사진 줄');
@@ -612,7 +604,7 @@ run("openScope({subject:'한국사',round:'lecture-02'})");
   assert.equal(press('Enter',"{repeat:true}"),true);assert.equal(run('!!data.quizFeedback'),true,'누르고 있는 Enter는 넘기지 않는다');
   assert.equal(press('Enter'),true);assert.equal(run('!!data.quizFeedback'),false,'채점 뒤 Enter = 다음 문제');}
  assert.equal(solved,n,'파트 '+n+'문제를 키로 모두 풀었다');assert.ok(shuffled>0,'섞인 보기도 화면 번호대로: '+shuffled);
- assert.ok(screen().includes('이 범위를 끝까지 풀었어요'),'끝 화면: '+screen().slice(0,80));
+ assert.ok(screen().includes('이 범위 문제를 모두 풀었어요'),'끝 화면: '+screen().slice(0,80));
  {const g=by('#card','concept-after');assert.equal(g.length,1,'끝 화면에 다음 개념으로 하나');assert.equal(g[0]._text,'다음 개념으로: '+A.nextTitle);}
  run("history.back=()=>{globalThis.backed=(globalThis.backed||0)+1;}");
  assert.equal(press('Enter'),true);assert.equal(run('view'),'basics','끝 화면 Enter = 다음 개념으로');assert.equal(run('basicsPart'),A.next,'다음 파트(이어 읽기와 같은 차례)');assert.equal(run('basicsFrom'),'concepts');
@@ -621,12 +613,9 @@ run("openScope({subject:'한국사',round:'lecture-02'})");
  run("history.replaceState({view:'basics',subject:'"+S+"',depth:0},'')");press('Escape');assert.equal(run('view'),'concepts','쌓인 기록이 없으면 Esc는 위 화면');
  run("go('home','',true)");run("history.replaceState({view:'home',subject:'',depth:0},'')");assert.equal(press('Escape'),false,'첫 화면에서 Esc는 아무것도 안 한다');
  // v417 같은 파트를 범위로 열어도(기초 개념에서 온 것이 아님, 새로 고친 뒤 포함) 다 풀었으면 단추가 있다(10/31 사용자 "버튼이 사라졌네").
- run("openScope({subject:'"+S+"',topic:'',round:'part-"+A.id+"'})");assert.equal(run('conceptSolve'),'');
- for(let k=0;k<200&&run('!!data.activePractice')&&run('view')==='quiz';k++)if(!press('ArrowRight'))run('paperJump(paperCursor.index+1)');
- // v433 파트 마지막 문제의 건너뛰기(→)는 꺼지지 않고 다음 기초 개념으로 간다(11/7 사용자 "마지막 문제서 건너뛰기 하면 다음 단원으로").
- assert.equal(run('view'),'basics','마지막 문제에서 → = 다음 개념으로');assert.equal(run('basicsPart'),A.next);
+ // v502: 다 푼 파트는 문제를 내지 않는다(→로 다음 개념 가는 것은 아래 B 파트로 확인).
  run("openScope({subject:'"+S+"',topic:'',round:'part-"+A.id+"'})");run('paperJump(99999)');
- assert.ok(screen().includes('이 범위를 끝까지 풀었어요'));{const g=by('#card','concept-after');assert.equal(g.length,1,'범위로 연 파트도 다 풀면 다음 개념으로');assert.equal(g[0]._text,'다음 개념으로: '+A.nextTitle);}
+ assert.ok(screen().includes('이 범위 문제를 모두 풀었어요'));{const g=by('#card','concept-after');assert.equal(g.length,1,'범위로 연 파트도 다 풀면 다음 개념으로');assert.equal(g[0]._text,'다음 개념으로: '+A.nextTitle);}
  // 기초 개념에서 들어왔어도 건너뛴 문제가 남으면 단추 대신 '안 푼 첫 문제로'(Enter도 그것).
  run("conceptOpen(conceptItem("+JSON.stringify(B.id)+"))");by('#basicsBody','basics-solve')[0].onclick();assert.equal(run('conceptSolve'),B.id);
  {const q=run('data.activePractice.exercise');if(q.type==='choice')press(String(q.correctIndex+1));else run('answerPractice(data.activePractice.cardId,'+JSON.stringify(q.answers?.[0])+')');press('Enter');}
@@ -634,18 +623,17 @@ run("openScope({subject:'한국사',round:'lecture-02'})");
  // v433 안 푼 문제가 남아도 마지막 문제의 →는 다음 기초 개념(막지 않음). 끝 화면은 번호를 넘겨 확인.
  assert.equal(run('view'),'basics','안 푼 문제가 남아도 마지막 → = 다음 개념');
  run("openScope({subject:'"+S+"',topic:'',round:'part-"+B.id+"'})");run('conceptSolve='+JSON.stringify(B.id));run('paperJump(99999)');
- assert.ok(screen().includes('마지막 번호까지 왔어요'),'건너뛴 문제가 남은 끝 화면: '+screen().slice(0,60));assert.equal(by('#card','concept-after').length,0,'안 푼 문제가 남으면 다음 개념으로가 없다');
- assert.equal(press('Enter'),true);assert.equal(at(),1,'Enter = 안 푼 첫 문제로');}
+ assert.ok(run('!!data.activePractice'),'번호를 넘기면 안 푼 첫 문제로 돌아온다(v502: 끝 화면 대신)');assert.equal(at(),0);assert.equal(by('#card','concept-after').length,0,'안 푼 문제가 남으면 다음 개념으로가 없다');}
 // v422 이어하기 = 가장 최근에 본 위치 하나(11/2 사용자 설계). ① 본 기초 개념 ② 보고 답 안 한 문제 ③ 답했으면 다음 번호 ④ 파트 마지막 번호를 답했으면 다음 기초 개념.
 {const S='정보보호론',keep=run('JSON.stringify({lastScopes:data.lastScopes||null,practiceScope:data.practiceScope||null,history:data.history,memo:data.memorizeShown||null,memoAt:data.memorizeAt||null})');
  const xs=run("conceptItems('"+S+"').map(x=>({id:x.id,part:!!x.part}))"),inPart=id=>"catalogOrder(data.cards.filter(c=>isPlayable(c)&&inScope(c,{subject:'"+S+"',topic:'',round:'part-"+id+"'})))";
- const i=xs.findIndex((x,k)=>x.part&&xs[k+1]&&run(inPart(x.id)+'.length')>=3),C=xs[i],N=xs[i+1];assert.ok(C,'문제가 셋 이상인 파트');
+ const i=xs.findIndex((x,k)=>x.part&&xs[k+1]&&run(inPart(x.id)+'.length')>=3&&run(inPart(x.id)+'.every(c=>!historyStats().seen.has(c.id))')),C=xs[i],N=xs[i+1];assert.ok(C,'문제가 셋 이상인 파트');
  const ids=run(inPart(C.id)+'.map(c=>c.id)'),resume=()=>{run("go('subject','"+S+"')");nodes.get('#resumeStudy').onclick();};
  const away=()=>run("openScope({subject:'컴퓨터일반',topic:'',round:''})"),cur=()=>run('scopeOf().round')+'#'+run('paperCursor&&paperCursor.index');
  const answer=(id,dt)=>run("(()=>{const s=structuredClone(data);s.history=[...s.history,{id:'t-v422-"+dt+"',cardId:"+JSON.stringify(id)+",date:day(),result:'correct',mode:'quiz',at:new Date(Date.now()+"+dt+").toISOString()}];delete s.activePractice;delete s.quizFeedback;commit(s);})()");
  run("conceptOpen(conceptItem("+JSON.stringify(C.id)+"))");away();resume();assert.equal(run('view'),'basics');assert.equal(run('basicsPart'),C.id,'① 본 기초 개념');
  run("openScope({subject:'"+S+"',topic:'',round:'part-"+C.id+"'})");run('paperJump(1)');away();resume();assert.equal(run('view'),'quiz');assert.equal(cur(),'part-'+C.id+'#1','② 보고 답 안 한 문제');
- answer(ids[1],100000);away();resume();assert.equal(cur(),'part-'+C.id+'#2','③ 답했으면 다음 번호');
+ answer(ids[1],100000);away();resume();assert.equal(cur(),'part-'+C.id+'#1','③ 답했으면 다음 번호(v502: 푼 문제가 빠져 같은 자리)');assert.equal(run('data.activePractice.cardId'),ids[2],'③ 다음 번호의 문제');
  answer(ids.at(-1),200000);away();resume();assert.equal(run('view'),'basics');assert.equal(run('basicsPart'),N.id,'④ 파트 마지막 번호를 답했으면 다음 기초 개념');
  // v423 다른 기기에서 본 것: 세션 문서로 온 기초 개념, 문제도 이어하기 자리가 된다.
  run("StudyProgress.mergeSession({at:Date.now()+300000,subject:'"+S+"',topic:'',round:'',basics:"+JSON.stringify(C.id)+"})");away();resume();assert.equal(run('view'),'basics');assert.equal(run('basicsPart'),C.id,'다른 기기에서 본 기초 개념');
@@ -655,7 +643,7 @@ run("openScope({subject:'한국사',round:'lecture-02'})");
 // v427 카운트다운: 문제(60초)와 기초 개념(글자 수 비례 + 30초) 화면에서 남은 시간을 보여 주고, 채점 화면이나 다른 화면에서는 숨긴다.
 {assert.equal(run('timerText(47)'),'0:47');assert.equal(run('timerText(65)'),'1:05');assert.equal(run('timerText(0)'),'0:00');assert.equal(run('timerText(-23)'),'+0:23');assert.equal(run('timerText(-65)'),'+1:05');
  const S='정보보호론',keep=run('JSON.stringify({lastScopes:data.lastScopes||null,practiceScope:data.practiceScope||null,history:data.history,memo:data.memorizeShown||null,memoAt:data.memorizeAt||null})');
- const pid=run("conceptItems('"+S+"').find(x=>x.part).id"),box=doc.querySelector('#countdown');
+ const pid=run("conceptItems('"+S+"').find(x=>x.part&&data.cards.some(c=>isPlayable(c)&&inScope(c,{subject:'"+S+"',topic:'',round:'part-'+x.id})&&!historyStats().seen.has(c.id))).id")/* v502: 다 푼 파트는 문제를 내지 않으므로 안 푼 문제가 있는 파트 */,box=doc.querySelector('#countdown');
  run("openScope({subject:'"+S+"',topic:'',round:'part-"+pid+"'})");
  assert.equal(box.hidden,false,'문제 화면에서 카운트다운 표시');assert.equal(run('timerLimit'),60);assert.equal(run('timerKey'),'q:'+run('data.activePractice.cardId'));
  const t0=run('timerStart')-5000;run('timerStart='+t0+';render()');
@@ -715,32 +703,21 @@ run("openScope({subject:'한국사',round:'lecture-02'})");
  const feedback=run("basicsDetails('기초 개념',BASICS.box('sec-is06'),null,'skip')");
  assert.ok(!feedback.all.some(n=>has(n,'b-steps')||has(n,'b-summary')),'해설의 기초 개념에는 추가하지 않음');run("go('home')");
 }
-// v491: guessed correct answers remain eligible, toggles do not change learning records.
+// v491: '찍었음' 표시는 학습 기록을 바꾸지 않고 저장, 병합에도 남는다.
+// v502: 틀렸거나 찍은 문제만 풀기(paperWrongOnly, wrongOrGuessedIds, #paperWrongLabel)는 지웠다. 그 필터 검사는 지웠다.
 {
- run("openScope({subject:'영어',topic:'Day 2'})");
- run("paperWrongOnly=false;paperRestart();render()");
+ run("data.history=[];delete data.quizFeedback;delete data.activePractice;openScope({subject:'영어',topic:'Day 2'})");
+ assert.equal(run('typeof paperWrongOnly'),'undefined','v502: 틀렸거나 찍은 문제만 옵션은 지웠다');assert.equal(run('typeof wrongOrGuessedIds'),'undefined');
  const id=run('data.activePractice.cardId'),quiz=run('data.activePractice.exercise');
  run('answerPractice('+JSON.stringify(id)+','+JSON.stringify(quiz.type==='choice'?quiz.correctIndex:quiz.answers[0])+')');
  const before=run('JSON.stringify({cards:data.cards,history:data.history,session:data.session,views:data.explanationViews})');
  const toggle=()=>nodes.get('#card').all.find(n=>n.id==='guessToggle');
  assert.equal(toggle()._text,'찍었음');assert.equal(toggle().attrs['aria-pressed'],'false');toggle().onclick();
- assert.equal(toggle().attrs['aria-pressed'],'true');assert.ok(run('wrongOrGuessedIds().has('+JSON.stringify(id)+')'));
+ assert.equal(toggle().attrs['aria-pressed'],'true');
  assert.equal(run('JSON.stringify({cards:data.cards,history:data.history,session:data.session,views:data.explanationViews})'),before,'표시는 일정, 점수 원본, 이어하기 불변');
  assert.equal(run('readLegacy(localStorage.getItem(KEY),KEY,false).guessMarks.find(r=>r.cardId==='+JSON.stringify(id)+').guess'),true,'저장 후 불러와도 유지');
  assert.equal(run('foldIn({...data,guessMarks:[]},data).guessMarks.find(r=>r.cardId==='+JSON.stringify(id)+').guess'),true,'저장소 병합 보존');
  toggle().onclick();assert.equal(toggle().attrs['aria-pressed'],'false');
- const chosen=Array.from(run('catalogOrder(data.cards.filter(c=>isPlayable(c)&&inCurrent(c))).slice(0,2).map(c=>c.id)'));
- run('data.history=[];data.guessMarks=[];toggleGuess('+JSON.stringify(chosen[1])+');render()');
- assert.equal(nodes.get('#paperWrongCount')._text,'(1문제)');
- nodes.get('#paperWrong').onchange({target:{checked:true}});
- assert.equal(run('data.activePractice.cardId'),chosen[1],'찍은 문제만 필터 순서');
- const q=run('data.activePractice.exercise');run('answerPractice('+JSON.stringify(chosen[1])+','+JSON.stringify(q.type==='choice'?q.correctIndex:q.answers[0])+')');
- assert.equal(run('data.quizFeedback.result'),'correct','같은 합집합으로 stale 없이 채점');
- assert.ok(run('wrongOrGuessedIds().has('+JSON.stringify(chosen[1])+')'),'나중에 맞혀도 찍음 유지');
- run('toggleGuess('+JSON.stringify(chosen[1])+');paperWrongOnly=false;render()');
- assert.equal(nodes.get('#paperWrongLabel').hidden,true,'범위에 대상 0개면 숨김');
- run('data.history.push({mode:"quiz",result:"wrong",cardId:'+JSON.stringify(chosen[0])+'});data.history.push({mode:"quiz",result:"correct",cardId:'+JSON.stringify(chosen[0])+'})');
- assert.ok(run('wrongOrGuessedIds().has('+JSON.stringify(chosen[0])+')'),'이후 정답이어도 과거 오답 유지');
 }
 // v494: en-day hides the rule title only before answering; notes retain the original full title.
 {
@@ -764,7 +741,7 @@ run("openScope({subject:'한국사',round:'lecture-02'})");
   {subject:'국어',topic:'논리 1장'}
  ];
  for(const {id:target,prefix,wrong,...scope} of cases){
-  run('paperWrongOnly=false;data.history=[];delete data.quizFeedback;delete data.activePractice;openScope('+JSON.stringify(scope)+')');
+  run('data.history=[];delete data.quizFeedback;delete data.activePractice;openScope('+JSON.stringify(scope)+')');
   for(let i=0;i<8&&!run('data.activePractice');i++)await flush();
   if(target||prefix){
    const ids=Array.from(run('catalogOrder(data.cards.filter(c=>isPlayable(c)&&inCurrent(c))).map(c=>c.id)'));
@@ -788,5 +765,5 @@ run("openScope({subject:'한국사',round:'lecture-02'})");
  }
  console.log('PASS app v494: en-day question titles hidden, feedback titles and note questions preserved; other subjects, English formulas and past papers unchanged');
 }
-console.log('PASS app: every card is one question (Day 1 '+total+'; 국어 논리 독해 range rows 1장 31 / 2장 179 / 3장 181 / 4장 147 / 5장 128 / 6장 329 / 독해 1장 444 and four-option feedback screens (2장 wrong with same-concept notice, 3장 correct) with lesson and source, 기초 개념 상자는 맞든 틀리든 처음에 닫힘(v273)), home/subject counts read "안 푼 문제 M/N" and range rows "전체 N문제, 첫 시도 …" with no 문항/카드 wording, every range runs in number order from the first unsolved question ('+normal+'/'+total+') with 이전, 건너뛰기, 번호 고르기, 파트 고르기, records stay normal, no same-day interval inflation; 대기열 모드, 외운 문제, 더 풀기 옵션은 숨김, v491 오답/찍음 필터와 토글 검증; 기출 회차는 '+paperOrder.length+'문항, 한능검 79회는 50문항을 원문 순서대로 게이트 없이 내고 풀던 곳부터 이어지고(v274, 번호 이동 줄) 끝까지 푼 회차는 다시 열면 1번부터 시작하며, 회차 점수와 기록은 그대로다; 기출 회차 파일은 시작 때 0개, 회차를 열 때 그 회차 하나만 받고, 받기 실패는 다시 불러오기로 복구된다; 국어, 영어, 9급 한국사, 한능검 기출도 대입이 있으면 해설 화면에 기초 개념 상자(틀림 펼침, 맞힘 접힘, 마지막 절 이 문제에 대입)');
+console.log('PASS app: every card is one question (Day 1 핵심 '+total+'; 영어 Day, 국어 장 범위 줄은 "안 푼 핵심 문제 M/N, 첫 시도 …", 홈/과목 "안 푼 핵심 문제 M/N", 문항/카드 말 없음), v502 핵심 문제 중 안 푼 문제만 번호 순서로('+normal+'/'+total+'), 푼 문제(맞힘, 틀림, 기출 회차 포함)는 다시 나오지 않고 다 푼 범위와 회차는 끝 화면만, 이전/건너뛰기/번호 고르기는 안 푼 문제 사이에서; 대기열 모드, 외운 문제, 더 풀기, 오답/찍음 필터는 지웠다(찍음 표시는 기록 불변); 기출 회차는 '+paperOrder.length+'문항, 한능검 79회는 원문 순서, 회차 점수와 기록은 그대로; 기출 회차 파일은 시작 때 0개, 열 때 그 회차 하나만 받고, 받기 실패는 다시 불러오기로 복구; 해설 화면 기초 개념 상자(처음에 닫힘, 마지막 절 이 문제에 대입)');
 })().catch(e=>{console.error(e);process.exit(1);});

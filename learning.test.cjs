@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');global.ReviewSchedule=require('./scheduler.js');const L=require('./learning.js'),sync=require('./sync-core.js');
 const now=new Date(2026,8,9,12),card={id:'a',due:'2026-09-09',ease:2.5,interval:3,streak:2},history=[{cardId:'a',date:'2026-09-06',result:'correct'}];
-let c={...card,pendingAttempt:L.begin(card,history,'none',now)};assert.equal(c.pendingAttempt.delayedFirst,true);assert.throws(()=>L.assess(c,history,'correct',now));let r=L.assess(c,history,'wrong',now);assert.equal(r.entry.delayedFirst,true);assert.equal(L.queue([r.card],now).length,0);const later=new Date(now.getTime()+L.RETRY_MS);assert.equal(L.queue([r.card],later).length,1);const hs=[...history,r.entry];c={...r.card,pendingAttempt:L.begin(r.card,hs,'remember',later)};const success=L.assess(c,hs,'correct',later);assert.equal(success.card.interval,14,"v139: the card had passed 7 days (streak 2) — the miss used its one chance, the retry kept the stage → 14 days again");assert.equal(success.card.streak,2);assert.equal(success.card.retryAt,undefined);assert.equal(success.entry.delayedFirst,false);assert.deepEqual(L.metrics([card],[...hs,success.entry]),{total:1,correct:0});assert.deepEqual(L.metrics([card],history),{total:0,correct:0});assert.equal(L.begin(card,[],'remember',now).delayedFirst,false);assert.equal(L.queue([r.card],new Date(2026,8,10,12)).length,1);assert.equal(card.interval,3);assert.equal(L.begin({...card,pendingAttempt:c.pendingAttempt},history,'remember',now).delayedFirst,false);
+let c={...card,pendingAttempt:L.begin(card,history,'none',now)};assert.equal(c.pendingAttempt.delayedFirst,true);assert.throws(()=>L.assess(c,history,'correct',now));let r=L.assess(c,history,'wrong',now);assert.equal(r.entry.delayedFirst,true);assert.equal(r.card.retryAt,undefined,'v502: 틀려도 재시도 대기 없음');assert.equal(L.queue,undefined,'v502: 옛 출제 대기열은 지웠다');const later=new Date(now.getTime()+5*60*1000);const hs=[...history,r.entry];c={...r.card,pendingAttempt:L.begin(r.card,hs,'remember',later)};const success=L.assess(c,hs,'correct',later);assert.equal(success.card.interval,14,"v139: the card had passed 7 days (streak 2) — the miss used its one chance, the retry kept the stage → 14 days again");assert.equal(success.card.streak,2);assert.equal(success.card.retryAt,undefined);assert.equal(success.entry.delayedFirst,false);assert.deepEqual(L.metrics([card],[...hs,success.entry]),{total:1,correct:0});assert.deepEqual(L.metrics([card],history),{total:0,correct:0});assert.equal(L.begin(card,[],'remember',now).delayedFirst,false);assert.equal(card.interval,3);assert.equal(L.begin({...card,pendingAttempt:c.pendingAttempt},history,'remember',now).delayedFirst,false);
 
 // assessRepeat — 같은 날 두 번째부터의 답은 복습 간격을 다시 올리지 않는다(기출 회차처럼 한자리에서 여러 번 푸는 흐름).
 // v117까지는 drill.js가 갖고 있던 규칙이다. '전부 풀기'를 없애면서 여기로 옮겼고, 지금은 기출 회차가 쓴다.
@@ -31,13 +31,13 @@ let c={...card,pendingAttempt:L.begin(card,history,'none',now)};assert.equal(c.p
  assert.equal(answerWith(L.assessRepeat,1,'wrong').card.streak,2,'one miss only uses the chance');assert.equal(answerWith(L.assessRepeat,1,'wrong').card.chance,true);
  {const many=sync.merge(blank,missed.history).cards[0];
   assert.equal(many.streak,0,'from history alone the card had no stage, so the misses simply relearn');
-  assert.equal(many.retryAt,'2026-09-12T03:09:00.000Z','재시도 시각은 마지막 오답 기준');}
+  assert.equal(many.retryAt,undefined,'v502: 재시도 시각을 만들지 않는다');}
  // 맞힌 뒤 같은 날 틀리면 간격은 다시 내려간다 (올라가지는 않는다).
  const first=answerWith(L.assessRepeat,1);
  const failing={...first.card,pendingAttempt:L.begin(first.card,first.history,'none',now)};
  const back=L.assessRepeat(failing,first.history,'wrong',now);
  assert.equal(back.card.interval,1);assert.equal(back.card.streak,3,'v139: a staged card keeps its stage on the first miss');assert.equal(back.card.chance,true);assert.equal(back.card.due,'2026-09-13');
- assert.ok(Date.parse(back.card.retryAt)>now.getTime(),'틀린 답은 평소처럼 재시도 시각을 남긴다');
+ assert.equal(back.card.retryAt,undefined,'v502: 틀린 답도 재시도 시각을 남기지 않는다');
  // 첫 답은 평소와 완전히 같다.
  const fresh={...card0,pendingAttempt:L.begin(card0,[],'remember',now)};
  assert.deepEqual(L.assessRepeat(fresh,[],'correct',now),L.assess(fresh,[],'correct',now));

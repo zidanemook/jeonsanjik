@@ -54,7 +54,7 @@ const seed=R(`(()=>{const today=ReviewSchedule.day(),ago=n=>ReviewSchedule.plus(
  const add=(id,d,result)=>rows.push({id:'seed-'+String(k++).padStart(4,'0'),cardId:id,date:ago(d),at:ago(d)+'T09:'+String(k%60).padStart(2,'0')+':00+09:00',result,mode:'quiz'});
  const p19=STUDY_PARTS.units.find(u=>u.id==='hist-19').parts;
  for(const id of p19[0].ids){add(id,60,'correct');add(id,50,'correct');add(id,35,'correct');add(id,4,'correct');}
- for(const id of p19[3].ids.slice(0,2))add(id,8,'wrong');
+ for(const id of p19[3].ids.filter(id=>isPlayable(data.cards.find(c=>c.id===id))).slice(0,2))add(id,8,'wrong');// v502: 핵심 문제만 나오므로 지대 파트의 핵심 문제 둘을 틀린다
  const exam=s=>data.cards.filter(c=>c.subject===s&&/^gichul-/.test(c.id)).map(c=>c.id);
  exam('컴퓨터일반').slice(0,24).forEach((id,i)=>add(id,3,i<18?'correct':'wrong'));
  exam('정보보호론').slice(0,3).forEach(id=>add(id,3,'correct'));

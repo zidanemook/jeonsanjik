@@ -181,7 +181,7 @@ function validDay(s){if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))retu
 function validateContent(c){if(!c||typeof c!=='object'||['subject','question','answer'].some(k=>typeof c[k]!=='string'||!c[k].trim())||['explanation','source'].some(k=>c[k]!==undefined&&typeof c[k]!=='string'))throw Error('과목, 질문, 정답과 텍스트 형식을 확인하세요.');}
 // 의견은 학습 기록이 아니다. 형식이 맞지 않는 의견 하나 때문에 기록 불러오기(=저장 전체)가 멈추지 않도록 막지 않고 걸러낸다.
 function cleanNotes(list){const out=[];if(Array.isArray(list))for(const n of list){try{out.push(ProgressSync.note(n));}catch{}}return out;}
-function validateBackup(v){if(v?.guessMarks!==undefined){if(!Array.isArray(v.guessMarks))throw Error('Invalid guess marks');ProgressSync.unionGuesses([],v.guessMarks);}if(v?.explanationViews!==undefined){if(!Array.isArray(v.explanationViews))throw Error('Invalid explanation records');StudyCredit.unionExplanations([],v.explanationViews);}if(![1,2,3].includes(v?.version)||!Array.isArray(v.cards)||!Array.isArray(v.history))throw Error('지원하지 않는 백업입니다.');const ids=new Set();for(const c of v.cards){if(v.version!==3||c.question!==undefined)validateContent(c);if(typeof c.id!=='string'||ids.has(c.id)||!validDay(c.created)||!(c.due===null||validDay(c.due))||(v.version===1?(!Number.isInteger(c.stage)||c.stage<0||c.stage>4):(!Number.isFinite(c.ease)||c.ease<1.3||c.ease>3||!Number.isInteger(c.interval)||c.interval<0||c.interval>365||!Number.isInteger(c.streak)||c.streak<0||c.due===null)))throw Error('문제 일정 또는 ID가 올바르지 않습니다.');if(c.retryAt!==undefined&&!Number.isFinite(Date.parse(c.retryAt)))throw Error('잘못된 재학습 시간');if(c.pendingAttempt!==undefined&&(!['remember','partial','none'].includes(c.pendingAttempt.recall)||!validDay(c.pendingAttempt.date)||!Number.isFinite(Date.parse(c.pendingAttempt.at))||typeof c.pendingAttempt.delayedFirst!=='boolean'))throw Error('잘못된 회상 기록');ids.add(c.id);}for(const h of v.history){if(typeof h.id!=='string'||typeof h.cardId!=='string'||!validDay(h.date)||!['correct','unsure','wrong'].includes(h.result))throw Error('복습 기록이 올바르지 않습니다.');}if(v.quizFeedback!==undefined&&(!v.quizFeedback||typeof v.quizFeedback.cardId!=='string'||!Number.isInteger(v.quizFeedback.selectedIndex)||!['correct','wrong','unsure'].includes(v.quizFeedback.result)))throw Error('퀴즈 피드백이 올바르지 않습니다.');if(v.queueMode!==undefined&&!queueModeList().some(([m])=>m===v.queueMode))throw Error('대기열 모드가 올바르지 않습니다.');if(v.queueModes!==undefined&&(!v.queueModes||typeof v.queueModes!=='object'||Array.isArray(v.queueModes)||Object.entries(v.queueModes).some(([k,m])=>typeof k!=='string'||k.length>40||!queueModeList().some(([x])=>x===m))))throw Error('과목별 대기열 모드가 올바르지 않습니다.');if(v.targetExam!==undefined&&JSON.stringify(ExamScore.target(v.targetExam))!==JSON.stringify(v.targetExam))throw Error('목표 점수가 올바르지 않습니다.');if(v.dailyGoals!==undefined&&(!v.dailyGoals||typeof v.dailyGoals!=='object'||Array.isArray(v.dailyGoals)||Object.entries(v.dailyGoals).some(([k,g])=>typeof k!=='string'||k.length>40||!Number.isInteger(g)||g<1||g>500)))throw Error('과목별 하루 목표가 올바르지 않습니다.');if(v.includeMastered!==undefined&&v.includeMastered!==true)throw Error('외운 문제 옵션이 올바르지 않습니다.');if(v.openLectures!==undefined&&(!Array.isArray(v.openLectures)||v.openLectures.length>200||v.openLectures.some(x=>typeof x!=='string'||!x||x.length>60)))throw Error('이 강 문제 더 풀기 설정이 올바르지 않습니다.');if(v.scheduleVersion!==undefined&&!Number.isInteger(v.scheduleVersion))throw Error('일정 버전이 올바르지 않습니다.');if(v.dailyGoal!==undefined&&!(Number.isInteger(v.dailyGoal)&&v.dailyGoal>=1&&v.dailyGoal<=500))throw Error('하루 목표가 올바르지 않습니다.');}
+function validateBackup(v){if(v?.guessMarks!==undefined){if(!Array.isArray(v.guessMarks))throw Error('Invalid guess marks');ProgressSync.unionGuesses([],v.guessMarks);}if(v?.explanationViews!==undefined){if(!Array.isArray(v.explanationViews))throw Error('Invalid explanation records');StudyCredit.unionExplanations([],v.explanationViews);}if(![1,2,3].includes(v?.version)||!Array.isArray(v.cards)||!Array.isArray(v.history))throw Error('지원하지 않는 백업입니다.');const ids=new Set();for(const c of v.cards){if(v.version!==3||c.question!==undefined)validateContent(c);if(typeof c.id!=='string'||ids.has(c.id)||!validDay(c.created)||!(c.due===null||validDay(c.due))||(v.version===1?(!Number.isInteger(c.stage)||c.stage<0||c.stage>4):(!Number.isFinite(c.ease)||c.ease<1.3||c.ease>3||!Number.isInteger(c.interval)||c.interval<0||c.interval>365||!Number.isInteger(c.streak)||c.streak<0||c.due===null)))throw Error('문제 일정 또는 ID가 올바르지 않습니다.');if(c.retryAt!==undefined&&!Number.isFinite(Date.parse(c.retryAt)))throw Error('잘못된 재학습 시간');if(c.pendingAttempt!==undefined&&(!['remember','partial','none'].includes(c.pendingAttempt.recall)||!validDay(c.pendingAttempt.date)||!Number.isFinite(Date.parse(c.pendingAttempt.at))||typeof c.pendingAttempt.delayedFirst!=='boolean'))throw Error('잘못된 회상 기록');ids.add(c.id);}for(const h of v.history){if(typeof h.id!=='string'||typeof h.cardId!=='string'||!validDay(h.date)||!['correct','unsure','wrong'].includes(h.result))throw Error('복습 기록이 올바르지 않습니다.');}if(v.quizFeedback!==undefined&&(!v.quizFeedback||typeof v.quizFeedback.cardId!=='string'||!Number.isInteger(v.quizFeedback.selectedIndex)||!['correct','wrong','unsure'].includes(v.quizFeedback.result)))throw Error('퀴즈 피드백이 올바르지 않습니다.');if(v.targetExam!==undefined&&JSON.stringify(ExamScore.target(v.targetExam))!==JSON.stringify(v.targetExam))throw Error('목표 점수가 올바르지 않습니다.');if(v.dailyGoals!==undefined&&(!v.dailyGoals||typeof v.dailyGoals!=='object'||Array.isArray(v.dailyGoals)||Object.entries(v.dailyGoals).some(([k,g])=>typeof k!=='string'||k.length>40||!Number.isInteger(g)||g<1||g>500)))throw Error('과목별 하루 목표가 올바르지 않습니다.');if(v.scheduleVersion!==undefined&&!Number.isInteger(v.scheduleVersion))throw Error('일정 버전이 올바르지 않습니다.');if(v.dailyGoal!==undefined&&!(Number.isInteger(v.dailyGoal)&&v.dailyGoal>=1&&v.dailyGoal<=500))throw Error('하루 목표가 올바르지 않습니다.');}
 function newCard(c){validateContent(c);return {id:crypto.randomUUID(),subject:c.subject.trim(),question:c.question.trim(),answer:c.answer.trim(),explanation:c.explanation||'',source:c.source||'',verified:c.verified===true,created:day(),due:day(),ease:2.5,interval:0,streak:0};}
 // 공무원 기출은 회차 파일을 받기 전에도 풀 수 있는 카드다(색인에 있으면 된다). 보기는 그 회차의 문항을 처음 낼 때 받는다.
 function playableRaw(c){return !!c&&subjectVisible(c.subject)&&(Content.hasOptions(c.id)||!!Content.lesson(c.id)||Gichul.known(c.id));}
@@ -204,13 +204,14 @@ function lectureCores(){if(!coreMaps){const byId=new Map(),core=new Map(),foldab
  for(const u of globalThis.STUDY_CORE_UNITS||[]){const pu=units.get(u.id);if(!pu||!Array.isArray(u.core))continue;core.set(u.id,new Set(u.core));for(const p of pu.parts)for(const id of p.ids)byId.set(id,u.id);}
  for(const [id,l] of byId)if(!core.get(l).has(id)){foldable.add(l);const f=Content.lesson(id)?.formula;if(f)foldable.add('formula:'+f);}
  coreMaps={byId,core,foldable};}return coreMaps;}
-function openLectureSet(){const o=data.openLectures;if(!openCache||openCache.src!==o)openCache={src:o,set:new Set(openLectureKeys(o))};return openCache.set;}
+// v502: 핵심 문제만 낸다(사용자 2026-12-09 "핵심문제만 나오게"). '더 풀기'로 펴는 길은 없앴다 — 옛 저장의 openLectures는 읽지 않는다.
+const NO_OPEN=new Set();
+function openLectureSet(){return NO_OPEN;}
 // 핵심 밖 문제면 그 문제를 펴는 열쇠들(첫째 = 강, 단원 id), 핵심이거나 접는 단원 밖이면 null.
-// v386: 접기를 끄면서 '더 풀기' 단추와 수도 함께 사라진다(접힌 문제가 없다).
-function foldKeys(id){return null;}
+function foldKeys(id){const m=lectureCores(),l=m.byId.get(id);if(!l||m.core.get(l).has(id))return null;const f=Content.lesson(id)?.formula;return f?[l,'formula:'+f]:[l];}
 // 접힌 문제면 그 강, 단원 id, 아니면 null.
 // v386(사용자 2026-10-18 "기본적으로 문제는 항상 전부 보여지게"): 핵심 20 접기를 끈다. 핵심 표시(core-units, 카탈로그 core)는 남아 있지만 접지 않는다.
-function foldedLecture(id){return null;}
+function foldedLecture(id){const k=foldKeys(id);return k?k[0]:null;}// v502(사용자 2026-12-09 "핵심문제만 나오게"): 핵심 밖 문제는 늘 접는다(펴는 길 없음). 위 v386 주석은 옛 결정.
 function coreSize(lecture){return lectureCores().core.get(lecture)?.size||0;}
 function hasFold(lecture){return lectureCores().foldable.has(lecture);}
 // 열쇠의 종류: 'lecture'(한국사 강), 'unit'(영어, 국어 단원), 'formula'(영어 문법 공식 하나). 화면 문구가 갈린다.
@@ -246,7 +247,6 @@ function partScope(value){const match=/^part-([a-z0-9-]+)$/.exec(value||'');retu
 // 회차 범위(한능검 n회, 공무원 기출 한 과목 한 회차)에서는 앱이 문제를 고르지 않는다. 원문 순서대로만 낸다.
 // v386: 모든 범위를 번호 순서로 푼다(사용자 "정렬 방식이 너무 복잡… 사용자에게 맡기고 전적만"). 앱이 복습 주기로 문제를 고르지 않는다. 기록과 복습 단계는 평소대로 쌓여 뱃지, 경험치가 그대로 돈다.
 function paperRoundScope(scope){return !!paperScope(scope.round)||(scope.subject==='한국사'&&!!scope.round&&Hanneung.rounds.includes(Number(scope.round)));}
-function sequentialScope(scope){return true;}
 function scopeOf(){const s=data.practiceScope||{};return {subject:s.subject||'',topic:s.topic||'',round:s.round||''};}
 function roundMatch(c,round){
  if(!round)return true;
@@ -344,9 +344,6 @@ function appendPhotoChoices(parent,quiz,pick,selected){
  }
  parent.append(photoCredits(quiz));
 }
-// 특정 강의, 범위에서만 보이는 "외운 문제도 풀기" 옵션. 그 범위의 외운 문제 수를 함께 보여 준다.
-function renderMasteredToggle(scope){const ranged=rangedScope(scope)&&!sequentialScope(scope),n=ranged?data.cards.filter(c=>inScope(c,scope)&&isMastered(c)).length:0;
- $('#masteredLabel').hidden=!ranged||!n;$('#includeMastered').checked=data.includeMastered===true;$('#masteredCount').textContent=n?'('+n+'문제)':'';}
 // '이 강 문제 더 풀기'(v179): 핵심 20 밖의 문제가 있는 한국사 강 범위와 그 강의 파트 범위에서만 보인다.
 // 수 = 켜면 지금 범위에 더해지는 문제 수(켜 둔 동안에도 같은 수). 켜고 끄는 것은 강 단위(data.openLectures).
 // v199 영어, 국어: 단원 범위(Day, 장)와 그 단원의 파트 범위는 단원 열쇠, 문법 공식 범위는 그 공식 열쇠('이 단원 문제 더 풀기', '이 공식 문제 더 풀기').
@@ -354,16 +351,10 @@ function moreScope(scope){const s=scope.subject||'';if(s!=='한국사'){if(!TOPI
  const r=scope.round||'',part=partScope(r),lecture=lectureScope(r)||(part?lectureScope(PARTS.unitOf(part)?.scope?.round):null);return lecture&&hasFold(lecture)?lecture:null;}
 // 수 = 그 열쇠를 켜면 이 범위에 더해지는 문제 수(다른 열쇠로 이미 보이는 문제는 빼고, 켜 둔 동안에도 같은 수).
 function moreCount(scope,lecture){const o=openLectureSet();return data.cards.filter(c=>{const k=foldKeys(c.id);return !!k&&k.includes(lecture)&&!k.some(x=>x!==lecture&&o.has(x))&&inScope(c,scope,true);}).length;}
-function renderMoreToggle(scope){const lecture=moreScope(scope),n=lecture?moreCount(scope,lecture):0;$('#moreLabel').hidden=!n;$('#moreLecture').checked=!!lecture&&openLectureSet().has(lecture);$('#moreText').textContent=lecture?foldLabel(lecture):'이 강 문제 더 풀기';$('#moreCount').textContent=n?'('+n+'문제)':'';}
+function renderMoreToggle(scope){$('#moreLabel').hidden=true;}
 // 범위 목록 한 줄에 붙이는 말(v179 강 줄과 같은 모양): '더 풀기 N문제' / '이 단원 문제 더 풀기 켬'.
-function moreNote(sc){const k=moreScope(sc),n=k?moreCount(sc,k):0;return n?(openLectureSet().has(k)?foldLabel(k)+' 켬':'더 풀기 '+n+'문제'):'';}
-function setLectureOpen(lecture,open){
- const next=structuredClone(data),list=openLectureKeys(next.openLectures).filter(x=>x!==lecture);if(open)list.push(lecture);
- if(list.length)next.openLectures=list;else delete next.openLectures;delete next.quizFeedback;delete next.activePractice;
- const kind=foldKind(lecture),title=foldTitle(lecture);
- if(commit(next)){sessionDirty=true;notify(kind==='lecture'?(open?title+' — 이 강의 나머지 문제도 함께 풀어요.':title+' — 핵심 '+coreSize(lecture)+'문제만 풀어요. 푼 기록은 그대로 남아요.'):kind==='unit'?(open?title+' — 이 단원의 나머지 문제도 함께 풀어요.':title+' — 핵심 '+coreSize(lecture)+'문제만 풀어요. 푼 기록은 그대로 남아요.'):(open?title+' — 이 공식의 나머지 문제도 함께 풀어요.':title+' — 단원마다 고른 핵심 문제만 풀어요. 푼 기록은 그대로 남아요.'));render();}
-}
-function renderScopeStatus(scope){renderMasteredToggle(scope);renderMoreToggle(scope);
+function moreNote(sc){return '';}
+function renderScopeStatus(scope){renderMoreToggle(scope);
  const r=hasRanges(scope.subject)?scope.round||'':'',numeric=Number(r),isRound=!!r&&Hanneung.rounds.includes(numeric),el=$('#roundScore');el.hidden=true;el.textContent='';
  if(isRound){const s=Hanneung.stats(numeric,data.history);el.textContent='첫 시도 '+s.answered+'/'+s.total+'문제, '+(s.complete?'점수 ':'현재 획득 ')+s.points+'/100점'+(s.bonus?' (공식 오류 문제 2점 포함)':'')+(s.complete?', '+(s.points>=60?'3급 이상 기준 도달':'3급 기준 60점 미만'):'');el.hidden=false;}
  else if(orderedScope(r)){const ids=new Set(data.cards.filter(c=>inScope(c,scope)).map(c=>c.id)),p=firstPass(ids);el.textContent='첫 시도 '+p.answered+'/'+ids.size+'문제, 정답 '+p.correct+'개';el.hidden=false;
@@ -372,35 +363,22 @@ function renderScopeStatus(scope){renderMasteredToggle(scope);renderMoreToggle(s
  const cancelled=$('#annulledQuestion');cancelled.hidden=!(isRound&&numeric===63);if(!cancelled.hidden&&!cancelled.querySelector('img'))appendPaper(cancelled,Hanneung.get('hanneung-63-42'));
 }
 function saveDraft(){if(!storageOK)return;persist();}
-function setQueueMode(value){
- if(queueMode()===value)return;
- // 파트별 점검을 다시 고르면: 이 범위의 판이 이미 끝났으면 새 판, 하던 판이면 이어서.
- const r=value==='parts'?partRound(scopeOf(),data.cards.filter(inCurrent)):null;
- const next=withQueueMode(structuredClone(data),scopeOf().subject,value);delete next.quizFeedback;delete next.activePractice;
- if(r?.done)withPartMark(next,scopeOf(),{at:partStart()});
- if(commit(next)){sessionDirty=true;render();window.scrollTo(0,0);}
-}
-// BEGIN PAPER ORDER — 기출 회차에서는 앱이 문제를 고르지 않는다. 1번부터 마지막 번호까지 원문 순서대로만
-// 내고, 마지막 문항을 풀면 멈춘다. 복습 일정, 재시도 대기(retryAt), 형제 간격(ReviewPolicy.separate)
-// 어느 것도 회차 안에서는 적용하지 않는다. 어제 맞힌 문제도 제자리에 다시 나온다.
-// 답안 기록과 복습 일정 갱신은 평소와 똑같다 — 바뀌는 것은 "다음에 무엇을 낼지"뿐이다.
-// v274: 위치는 푼 기록에서 찾는다. 이 회차에서 마지막으로 푼 문제의 다음 번호부터 이어진다(기록은 기기끼리 맞춰지므로 다른 기기에서 열어도 같다).
-// 마지막 번호까지 푼 회차를 다시 열면 1번부터다. 이어 풀기는 어제나 오늘 푼 기록만 본다(v276: 한 달 전에 1번만 풀어 둔 회차가 2번부터 열려 1번을 건너뛰었다). 번호를 골라 옮기면(paperJump) 새 답이 기록될 때까지 그 자리를 지킨다.
+// BEGIN PICK — 문제 고르기(v502에서 새로 만듦, 사용자 2026-12-09). 규칙은 셋뿐이다:
+//  ① 범위 안의 핵심 문제만(isPlayable — 핵심 밖은 접혀 있고 펴는 길이 없다)
+//  ② 한 번이라도 푼 문제(맞힘, 틀림, 어느 과목, 기출 회차 포함)는 빼고
+//  ③ 남은 문제를 번호 순서(기출은 원문 번호)로 낸다.
+// 복습 주기, 재시도 대기, 형제 간격, 오답 위주 같은 옛 대기열은 모두 지웠다. 풀이 기록과 점수, 경험치는 그대로 쌓인다.
+// 자리(pickCursor)는 범위를 바꿀 때 처음으로 돌아간다. 답을 내면 그 문제가 목록에서 빠지므로 같은 자리가 곧 다음 문제다.
 let paperCursor=null;
-// v491: 이 화면에서만 오답 이력과 찍음 표시를 합쳐 번호 순서로 거른다. 기본은 꺼짐.
-let paperWrongOnly=false;
-function everWrongIds(){const ids=new Set();for(const h of data.history)if(h.mode==='quiz'&&h.result==='wrong')ids.add(h.cardId);return ids;}
-function wrongOrGuessedIds(){const ids=everWrongIds();for(const row of data.guessMarks||[])if(row.guess)ids.add(row.cardId);return ids;}
-function toggleGuess(id){if(!data.cards.some(c=>c.id===id))return false;const rows=data.guessMarks||[],prev=rows.find(r=>r.cardId===id),row={cardId:id,guess:!prev?.guess,at:Math.max(Date.now(),(prev?.at||0)+1)};return commit({...data,guessMarks:ProgressSync.unionGuesses(rows,[row])});}
-function paperLast(list){const at=new Map(list.map((c,i)=>[c.id,i]));for(let i=data.history.length-1;i>=0;i--){const k=at.get(data.history[i].cardId);if(k!==undefined)return data.history[i].date>=plus(day(),-1)?{row:data.history[i].id,index:k}:null;}return null;}
-function paperIndex(scope,list){const last=paperLast(list),seen=last?last.row:'';if(!paperCursor||!sameScope(paperCursor.scope,scope)||paperCursor.seen!==seen){
-  // v386: 회차가 아닌 범위는 안 푼 첫 문제부터(다 풀었으면 회차처럼 마지막 푼 다음, 없으면 1번).
-  const fresh=paperRoundScope(scope)?-1:list.findIndex(c=>!historyStats().seen.has(c.id));
-  let index=fresh>=0?fresh:last&&last.index<list.length-1?last.index+1:0;
-  if(paperWant){const k=list.findIndex(c=>c.id===paperWant);paperWant=null;if(k>=0)index=k;}
-  paperCursor={scope:{subject:scope.subject||'',topic:scope.topic||'',round:scope.round||''},index,seen};}
+// 안 푼 문제만(방금 답한 문제의 해설 화면이면 그 문제는 남긴다).
+function unsolvedList(list){const {seen}=historyStats(),fb=data.quizFeedback?.cardId;return list.filter(c=>!seen.has(c.id)||c.id===fb);}
+// 이 범위에서 낼 문제 목록(①②③).
+function pickList(scope){return unsolvedList(catalogOrder(data.cards.filter(c=>isPlayable(c)&&inScope(c,scope))));}
+function paperIndex(scope,list){if(!paperCursor||!sameScope(paperCursor.scope,scope))paperCursor={scope:{subject:scope.subject||'',topic:scope.topic||'',round:scope.round||''},index:0};
+ if(paperWant){const k=list.findIndex(c=>c.id===paperWant);paperWant=null;if(k>=0)paperCursor.index=k;}
+ if(paperCursor.index>=list.length||paperCursor.index<0)paperCursor.index=0;
  return paperCursor.index;}
-function paperAdvance(){if(paperCursor)paperCursor={...paperCursor,index:paperCursor.index+1,seen:data.history.at(-1)?.id||''};}
+function toggleGuess(id){if(!data.cards.some(c=>c.id===id))return false;const rows=data.guessMarks||[],prev=rows.find(r=>r.cardId===id),row={cardId:id,guess:!prev?.guess,at:Math.max(Date.now(),(prev?.at||0)+1)};return commit({...data,guessMarks:ProgressSync.unionGuesses(rows,[row])});}
 function paperJump(index){if(!paperCursor)return;paperCursor={...paperCursor,index};sessionDirty=true;render();window.scrollTo(0,0);}
 function paperNumber(card,i){const m=paperRoundScope(scopeOf())?/-(\d+)$/.exec(card.id):null;return (m?Number(m[1]):i+1)+'번';}
 function paperNav(chosen,at){
@@ -417,7 +395,6 @@ function paperNav(chosen,at){
  chosen.forEach((c,i)=>{const o=elem('option',paperNumber(c,i));o.value=String(i);pick.append(o);});pick.value=String(at);pick.onchange=()=>paperJump(Number(pick.value));
  box.append(prev,pick,skip);return box;
 }
-function paperRestart(){if(paperCursor)paperCursor={...paperCursor,index:0};}
 // v386 파트 고르기(사용자 "파트선택 기능"): 문제 아래 고르기 하나. 지금 범위에 든 파트들(파트 범위면 그 단원의 파트들) 가운데 하나를 고르면 그 파트만 번호 순서로 푼다.
 // 파트를 고르기 전 범위(partFrom, 이 화면에서만 기억)로 돌아가는 줄을 맨 위에 둔다.
 let partFrom=null;
@@ -433,20 +410,9 @@ function partPicker(scope,chosen){
  sel.onchange=()=>{const v=sel.value,from=partFrom;if(!v){if(cur&&from)openScope(from);sel.value=cur||'';return;}if(v===cur)return;const back=cur?from:scopeOf();openScope({subject:scope.subject,topic:'',round:'part-'+v});partFrom=back;if(back)render();};
  return wrap;
 }
-// END PAPER ORDER
+// END PICK
 // A wrong answer today also brings back the other questions on the same concept (still after the sibling gap).
-// BEGIN QUEUE MODES — 무엇을 먼저 낼지만 고른다. 채점, 기록, 복습 일정은 어느 모드에서도 평소와 똑같다.
-// 늘 고른 범위 안에서만 돈다(호출부가 이미 inScope로 거른 카드를 넘긴다). 낼 게 없으면 없다고 말한다.
-// 목록은 함수 선언으로 둔다: 저장 데이터를 읽는 validateBackup(파일 위쪽, 이 줄보다 먼저 실행)도 부른다.
-// v144까지는 여기 const 배열만 있어서, 모드를 한 번이라도 바꾼 뒤 새로고침하면 초기화 전 참조(TDZ)로 저장소 읽기가 실패하고 저장이 멈췄다.
-function queueModeList(){return [['default','기본(복습 주기 순)'],['wrong','틀린 문제 위주'],['fresh','안 푼 문제 먼저'],['parts','파트별 점검(5문제씩)']];}
-const QUEUE_MODES=queueModeList();
-// 과목별 모드(v148, 사용자: "문제 대기열 만드는 옵션 … 과목별로 분리하자"). data.queueModes = {과목: 모드}, 기본 모드는 적지 않는다.
-// 옛 data.queueMode(모든 과목 공통)는 과목별 선택이 하나도 없을 때만 읽고, 처음 과목별로 고를 때 지운다.
-const validQueueMode=m=>QUEUE_MODES.some(([v])=>v===m);
-function queueMode(subject=scopeOf().subject){const m=data.queueModes;if(m&&typeof m==='object')return validQueueMode(m[subject])?m[subject]:'default';return validQueueMode(data.queueMode)?data.queueMode:'default';}
-function withQueueMode(state,subject,value){const modes={...(state.queueModes&&typeof state.queueModes==='object'?state.queueModes:{})};delete state.queueMode;if(value==='default')delete modes[subject];else modes[subject]=value;state.queueModes=modes;return state;}
-let queueModeFilled=false,partsOption=null;
+// 푼 기록 집계(문제별 오답 횟수, 푼 횟수, 시도 여부).
 let historyStatsCache=null;
 // 문제별 오답 횟수, 푼 횟수와 시도 여부를 기존 history에서만 읽는다. 새 저장 필드가 없어 기기 간 동기화에도 그대로 남는다.
 function historyStats(){
@@ -455,136 +421,8 @@ function historyStats(){
  for(const h of data.history){seen.add(h.cardId);solves.set(h.cardId,(solves.get(h.cardId)||0)+1);if(h.result==='wrong')wrong.set(h.cardId,(wrong.get(h.cardId)||0)+1);}
  const value={wrong,seen,solves};historyStatsCache={rows:data.history,value};return value;
 }
-// 많이 푼 문제는 뒤로(v195, 2026-09-30 사용자 "이미 풀었던거는 푼횟수가 많을수록 덜나오게"): 풀던 문제, 5분 재시도는 그대로 앞에 두고,
-// 나머지 복습일이 된 문제는 푼 횟수가 적은 것부터(같으면 원래 순서 — 복습일 순). 빠지는 문제는 없고 순서만 바뀐다.
-function fewerSolvesFirst(list){
- const {solves}=historyStats(),head=c=>c.pendingAttempt?0:c.retryAt?1:2,rank=new Map(list.map((c,i)=>[c.id,i]));
- return [...list].sort((a,b)=>head(a)-head(b)||(head(a)===2?(solves.get(a.id)||0)-(solves.get(b.id)||0):0)||rank.get(a.id)-rank.get(b.id));
-}
-function waitingRetry(c){return !!c.retryAt&&Date.parse(c.retryAt)>Date.now();}
-// 형제 간격은 다른 문제가 있을 때만 사이를 벌린다. 풀 문제가 그것뿐이면 막지 않고 먼저 풀린 순서대로 낸다.
-function settle(order){
- const queue=ReviewPolicy.separate(order,data.history);
- if(!queue.ready.length&&queue.waiting.length){const promoted=[...queue.waiting].sort((a,b)=>a.until-b.until).map(w=>w.card);return {ready:promoted,waiting:[],nextAt:null};}
- return queue;
-}
-// 틀린 문제 위주: 오답 이력이 있는 문제를 복습 주기와 무관하게 많이 틀린 순으로 낸다.
-// 주기를 기다리면 대개 0문제가 되어 모드가 무의미해지기 때문이다. 5분 재시도 대기만은 그대로 지킨다.
-function wrongQueue(cards){
- const {wrong}=historyStats();
- const pool=cards.filter(c=>c.pendingAttempt||(wrong.has(c.id)&&!waitingRetry(c)));
- const rank=new Map(cards.map((c,i)=>[c.id,i]));
- pool.sort((a,b)=>Number(!!b.pendingAttempt)-Number(!!a.pendingAttempt)||(wrong.get(b.id)||0)-(wrong.get(a.id)||0)||rank.get(a.id)-rank.get(b.id));
- return settle(pool);
-}
-// 외운 문제(v131): 제때 네 번 맞힌 문제(7, 14, 30일 통과). 특정 강의, 범위를 풀 때는 옵션을 켜지 않으면 안 나오고,
-// 과목 전체로 풀 때는 복습일이 지난 것 중 하루 7분의 1 정도만 무작위로 섞인다(날짜로 고정된 무작위라 하루 안에서는 같다). 모의고사에서는 나온다(계획서).
 const isMastered=c=>(c.streak||0)>=ReviewSchedule.MASTER_STREAK;
-const rangedScope=sc=>!!(sc&&(sc.topic||sc.round));
-function dailyPick(id){let h=2166136261;for(const ch of day()+id)h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;return h%7===0;}
-function withoutMastered(cards,ranged){return cards.filter(c=>!isMastered(c)||c.pendingAttempt||(ranged?data.includeMastered===true:dailyPick(c.id)));}
-// 모드는 과목마다 다르다: 호출부가 과목을 주지 않으면 카드들의 과목(여럿이 섞였으면 지금 범위의 과목)으로 고른다.
-const cardsSubject=cards=>cards.length&&cards.every(c=>c.subject===cards[0].subject)?cards[0].subject:scopeOf().subject;
-function reviewQueue(cards,ranged=false,subject=cardsSubject(cards)){
- cards=withoutMastered(cards.filter(isPlayable),ranged);
- // 파트별 점검은 풀이 화면에서만 따로 고른다(partRound). 수 세기, 목록 화면에서는 기본 대기열과 같다.
- const mode=queueMode(subject)==='parts'?'default':queueMode(subject);
- if(mode==='wrong')return wrongQueue(cards);
- const due=fewerSolvesFirst(ReviewLearning.queue(cards)),ids=new Set(due.map(c=>c.id)),today=day(),missed=new Map(),last=new Map();
- for(const h of data.history){const at=h.at||h.date;if((last.get(h.cardId)||'')<at)last.set(h.cardId,at);if(h.mode==='quiz'&&h.result==='wrong'&&h.date===today){const k=ReviewPolicy.concept(h.cardId);if((missed.get(k)||'')<at)missed.set(k,at);}}
- const extra=missed.size?cards.filter(c=>{if(ids.has(c.id))return false;const at=missed.get(ReviewPolicy.concept(c.id));return !!at&&(last.get(c.id)||'')<at;}):[];
- const queue=settle(ReviewPolicy.skipTwins([...due,...extra],data.history).cards);
- // 안 푼 문제 먼저: 대기열을 그대로 두고 한 번도 안 푼 문제만 앞으로 당긴다. 빠지는 카드는 없다.
- let out=queue;
- if(mode==='fresh'&&queue.ready.length){const {seen}=historyStats(),fresh=queue.ready.filter(c=>!seen.has(c.id));
-  if(fresh.length&&fresh.length<queue.ready.length)out={...queue,ready:[...fresh,...queue.ready.filter(c=>seen.has(c.id))]};}
- // 오늘 틀린 문제는 맨 뒤로(v227, 2026-10-06 사용자 "틀린문제가 왜 몇분만에 또나오는거냐"): 5분 대기가 끝나도 앞으로 끼어들지 않고
- // 남은 다른 문제를 다 푼 뒤에 나온다. 빠지는 문제는 없다 — 그것뿐이면 바로 낸다(막다른 화면 없음).
- const later=c=>!c.pendingAttempt&&!!c.retryAt&&day(new Date(c.retryAt))===today;
- const now=out.ready.filter(c=>!later(c)),after=out.ready.filter(later);
- return now.length&&after.length?{...out,ready:[...now,...after]}:out;
-}
-// END QUEUE MODES
-// BEGIN PART CHECK — 파트별 점검(대기열 모드 'parts', 규칙은 part-check.js). 고른 범위(강, Day, 장, 파트 하나, 과목 전체)의 파트를
-// 진도 순서대로 하나씩: 5문제 → 틀리면 3문제씩 더 → 통과하거나 파트 문제가 바닥나면 다음 파트. 채점, 기록, 복습 일정은 다른 모드와 똑같다.
-// 판의 표시는 범위마다 시작 시각 하나(data.partChecks, 이 기기에만)이고, 진행은 그 뒤의 풀이 기록에서 다시 계산한다(새로고침해도 이어진다).
-// 막다른 화면 없음: 파트에 낼 문제가 남아 있으면 언제나 한 문제를 낸다(재시도 대기, 같은 개념 간격을 기다리지 않는다).
-function scopeUnits(scope){
- const s=scope.subject||'';if(!s)return null;const units=PARTS.unitsFor(s);if(!units.length)return null;
- const topic=TOPIC_SUBJECTS.has(s)?scope.topic||'':'',round=hasRanges(s)?scope.round||'':'';
- const part=partScope(round);if(part)return [{...PARTS.unitOf(part),parts:[PARTS.part(part)]}];
- if(!topic&&!round)return units;
- const lecture=lectureScope(round),unit=units.find(u=>u.scope.topic===topic&&u.scope.round===(lecture?'lecture-'+lecture:round));
- return unit?[unit]:null;
-}
-function partKey(scope){return [scope.subject||'',scope.topic||'',scope.round||''].join('|');}
-function partMarks(){const m=data.partChecks;return m&&typeof m==='object'&&!Array.isArray(m)?m:{};}
-function partMark(scope){const x=partMarks()[partKey(scope)];return x&&Number.isSafeInteger(x.at)&&x.at>0?{at:x.at,only:Array.isArray(x.only)?x.only.filter(id=>typeof id==='string'):null}:null;}
-// 범위 20개까지만 남긴다(오래된 것부터 지움).
-function withPartMark(state,scope,mark){const marks={...(state.partChecks&&typeof state.partChecks==='object'?state.partChecks:{})};delete marks[partKey(scope)];marks[partKey(scope)]=mark;
- const keys=Object.keys(marks).sort((a,b)=>(marks[a]?.at||0)-(marks[b]?.at||0));while(keys.length>20)delete marks[keys.shift()];state.partChecks=marks;return state;}
-function partLog(at,byId){const log=new Map();for(const h of data.history){if(h.mode!=='quiz'||!byId.has(h.cardId))continue;const t=Date.parse(h.at||'');if(!(t>=at))continue;const prev=log.get(h.cardId);if(!prev||h.at<prev.at)log.set(h.cardId,{result:h.result,at:h.at});}return log;}
-const partKeyOf=id=>PARTS.spreadKey(id)||ReviewPolicy.concept(id);
-// 새 판의 시작 시각: 지금, 단 이미 남은 풀이 기록보다는 늦게(같은 밀리초에 끝난 앞 판의 답이 새 판에 섞이지 않게).
-// 다른 기기의 시계가 많이 앞선 기록은 무시한다(시작이 미래로 가면 지금 푼 답이 판에 안 잡힌다).
-function partStart(){const now=Date.now();let last=0;for(const h of data.history){const t=Date.parse(h.at||'');if(t>last&&t<now+1000)last=t;}return Math.max(now,last+1);}
-// inside: 이 범위에서 풀 수 있는 카드. 파트가 없는 범위면 null.
-function partRound(scope,inside){
- const units=scopeUnits(scope);if(!units)return null;
- const byId=new Map(inside.map(c=>[c.id,c])),ranged=rangedScope(scope);
- let mark=partMark(scope);
- const all=units.flatMap(u=>u.parts.map(p=>({id:p.id,title:p.title,unit:u,ids:p.ids.filter(id=>byId.has(id))}))).filter(p=>p.ids.length);
- if(!all.length)return null;
- const eligible=id=>{const c=byId.get(id);return !!c&&(!isMastered(c)||!!c.pendingAttempt||(ranged&&data.includeMastered===true));};
- const compute=m=>{let parts=all;if(m.only){const only=all.filter(p=>m.only.includes(p.id));if(only.length)parts=only;}const log=partLog(m.at,byId);return {log,...PartCheck.round(parts,log,eligible)};};
- let r=mark&&compute(mark);
- // 표시가 없거나, 끝난 판이 어제 이전에 시작됐으면 새 판을 연다.
- if(!mark||(r.done&&day(new Date(mark.at))<day())){mark={at:partStart()};withPartMark(data,scope,mark);saveDraft();r=compute(mark);}
- let card=null;
- if(!r.done){
-  const cur=r.parts[r.current],{seen}=historyStats(),today=day();
-  const cands=cur.pool.filter(id=>!r.log.has(id)).map(id=>byId.get(id));
-  card=cands.find(c=>c.id===data.activePractice?.cardId)||null;
-  if(!card){const used=new Map();for(const id of cur.answeredIds){const k=partKeyOf(id);used.set(k,(used.get(k)||0)+1);}
-   const last=[...r.log].sort((a,b)=>b[1].at.localeCompare(a[1].at))[0];
-   const solves=historyStats().solves,pickId=PartCheck.pick(cands.map(c=>({id:c.id,fresh:!seen.has(c.id),due:!!c.due&&c.due<=today,solves:solves.get(c.id)||0})),used,last?partKeyOf(last[0]):null,partKeyOf)?.id;
-   card=cands.find(c=>c.id===pickId)||cands[0]||null;}
- }
- return {...r,units,mark,card,multi:units.length>1};
-}
-function partName(r,p){return (r.multi?p.unit.short+' ':'')+p.title;}
-function partRoundTitle(scope,r){const part=partScope(scope.round);return part?r.units[0].short+' '+PARTS.part(part).title:r.multi?scope.subject+' 전체':r.units[0].short;}
-// 문제 화면, 해설 화면 위의 한 줄: 파트 3/7 / 직전법~녹봉 / 4/5
-function partProgressLine(r,feedbackId){
- const n=r.parts.length,at=p=>r.parts.indexOf(p)+1;
- if(feedbackId){const p=r.parts.find(x=>x.pool.includes(feedbackId));if(p){const head='파트 '+at(p)+'/'+n+': '+partName(r,p)+' — ',next=r.done?'. 다음: 점검 결과':r.parts[r.current]!==p?'. 다음 파트: '+partName(r,r.parts[r.current]):'';
-  if(p.status==='pass')return head+'✓ 통과'+next;
-  if(p.status==='weak')return head+'문제를 다 풀었어요. 다시 볼 파트로 표시'+next;
-  if(p.inBatch===0&&p.batch>1)return head+'틀린 문제가 있어 '+p.batchSize+'문제 더 풀어요';
-  return head+p.inBatch+'/'+p.batchSize+(p.batch>1?' (추가 '+p.batchSize+'문제)':'');}}
- if(r.done)return '';const p=r.parts[r.current];
- return '파트 '+at(p)+'/'+n+': '+partName(r,p)+' — '+(p.inBatch+1)+'/'+p.batchSize+(p.batch>1?' (틀린 문제가 있어 '+p.batchSize+'문제 더)':'');
-}
-function startPartRound(scope,only){
- const next=structuredClone(data);withPartMark(next,scope,only?{at:partStart(),only}:{at:partStart()});withQueueMode(next,scope.subject||'','parts');delete next.quizFeedback;delete next.activePractice;
- if(commit(next)){sessionDirty=true;render();window.scrollTo(0,0);}
-}
-function renderPartSummary(root,scope,r){
- const title=partRoundTitle(scope,r),counted=r.parts.filter(p=>p.status!=='skip'),skipped=r.parts.length-counted.length;
- root.append(elem('h2',title+' 파트 점검 끝'));
- root.append(elem('p',counted.length+'파트 중 통과 '+r.passed.length+(r.weak.length?'. 다시 볼 파트: '+r.weak.map(p=>partName(r,p)).join(', '):'. 모두 통과했어요')+(skipped?'. 모두 외운 문제라 건너뛴 파트 '+skipped:'')));
- const solved=r.parts.reduce((n,p)=>n+p.answered,0),right=r.parts.reduce((n,p)=>n+p.correct,0);
- root.append(elem('p','이번 점검에서 푼 문제 '+solved+'개, 맞힌 문제 '+right+'개','status'));
- const list=elem('ul',undefined,'part-result');
- for(const p of counted)list.append(elem('li',(p.status==='pass'?'✓ ':'다시 보기: ')+partName(r,p)+' — '+p.answered+'문제 중 '+p.correct+'개 정답, '+reviewLine(reviewJudge(p.ids)),p.status==='pass'?'is-pass':'is-weak'));
- root.append(list);
- root.append(elem('p','정답 수는 이번 점검의 첫 답이에요. 복습 판정은 하루 이상 지나 다시 푼 문제만 센 파트 전체 기록이고(같은 날 해설 보고 푼 건 연습이라 안 넣어요), 파트별 상태의 ⚠ 약함은 이것으로 정해요.','status part-judge-note'));
- if(r.weak.length)root.append(btn('다시 볼 파트만 다시 점검하기 ('+r.weak.length+'파트)',()=>startPartRound(scope,r.weak.map(p=>p.id)),'primary'));
- root.append(btn('나머지 문제는 기본 순서로 이어 풀기',()=>setQueueMode('default'),r.weak.length?'':'primary'));
- root.append(btn('처음부터 다시 점검하기',()=>startPartRound(scope,null)));
- root.append(btn('파트별 상태 보기',()=>go('parts',scope.subject)));
- if(scope.subject)root.append(btn('다른 범위 고르기',()=>go('range',scope.subject)));
-}
+// BEGIN PART CHECK — 파트별 복습 판정(규칙은 part-check.js). v502에서 파트별 점검 풀이 모드는 지웠다.
 // 파트별 상태: 외움 = 7, 14, 30일 단계를 모두 넘긴 문제(뱃지, 경험치와 같은 ReviewSchedule 단계).
 // 복습 판정(v184, 2026-09-29 사용자: "파트별 판정이 애매하긴하다. 자체문제 풀때 해설을 보면 뒤에 문제 풀때 맞히기 쉬워지니까"):
 // 하루 이상 지나 다시 푼 풀이만 센다 — 같은 날 앞서 그 문제나 같은 개념의 쌍둥이를 풀었거나 해설을 봤으면 연습이라 뺀다(규칙은 part-check.js delayed, judge).
@@ -626,6 +464,15 @@ const gichulLine=g=>g.n?'기출 첫 풀이 '+g.k+'/'+g.n+(g.weak?', 기출 약�
 function partStats(p,byId){const ids=p.ids.filter(id=>byId.has(id));let mastered=0,fresh=0;const {seen}=historyStats();
  for(const id of ids){if(isMastered(byId.get(id)))mastered++;if(!seen.has(id))fresh++;}
  const j=reviewJudge(ids);return {...j,mastered,fresh,gichul:PARTS.unitOf(p.id)?.subject==='한국사'?partGichul(p.id):null};}
+// 범위가 단원 하나(또는 파트 하나)면 그 단원들(파트 상태 화면의 현재 단원 찾기에 쓴다).
+function scopeUnits(scope){
+ const s=scope.subject||'';if(!s)return null;const units=PARTS.unitsFor(s);if(!units.length)return null;
+ const topic=TOPIC_SUBJECTS.has(s)?scope.topic||'':'',round=hasRanges(s)?scope.round||'':'';
+ const part=partScope(round);if(part)return [{...PARTS.unitOf(part),parts:[PARTS.part(part)]}];
+ if(!topic&&!round)return units;
+ const lecture=lectureScope(round),unit=units.find(u=>u.scope.topic===topic&&u.scope.round===(lecture?'lecture-'+lecture:round));
+ return unit?[unit]:null;
+}
 function currentPartUnit(subject){const s=scopeOf();if(s.subject!==subject)return null;const part=partScope(s.round);if(part)return PARTS.unitOf(part).id;const u=scopeUnits(s);return u&&u.length===1?u[0].id:null;}
 function renderParts(){
  const s=viewSubject,units=PARTS.unitsFor(s),body=$('#partsBody');$('#partsTitle').textContent=s+' 파트별 상태';body.replaceChildren();
@@ -635,7 +482,7 @@ function renderParts(){
   const rows=u.parts.map(p=>[p,partStats(p,byId)]).filter(([,x])=>x.n),weak=rows.filter(([,x])=>x.weak).length,total=rows.reduce((n,[,x])=>n+x.n,0);if(!rows.length)continue;
   const fold=elem('details',undefined,'range-fold part-unit'),g=elem('div',undefined,'menu-list');fold.open=u.id===open;fold.dataset.unit=u.id;
   fold.append(elem('summary',u.title+': '+rows.length+'파트, '+total+'문제'+(weak?', 약한 파트 '+weak:''),'range-heading'),g);
-  for(const [p,x] of rows){const item=menuItem(p.title+(x.weak?' ⚠ 약함':''),x.n+'문제, 외움 '+x.mastered+', '+reviewLine(x)+', 안 푼 문제 '+x.fresh+(x.gichul?', '+gichulLine(x.gichul):''),()=>openScope({subject:s,topic:'',round:'part-'+p.id}),'menu-item part-item'+(x.weak?' is-weak':''));item.dataset.part=p.id;g.append(item);if(partBasics(p).length){const b=menuItem('기초 개념 보기',p.title+': 외울 말, 표, 규칙만 한 화면에',()=>openBasics(p.id),'menu-item part-basics');b.dataset.basics=p.id;g.append(b);}}
+  for(const [p,x] of rows){const item=menuItem(p.title+(x.weak?' ⚠ 약함':''),x.n+'문제, 외움 '+x.mastered+', '+reviewLine(x)+', 안 푼 핵심 문제 '+x.fresh+(x.gichul?', '+gichulLine(x.gichul):''),()=>openScope({subject:s,topic:'',round:'part-'+p.id}),'menu-item part-item'+(x.weak?' is-weak':''));item.dataset.part=p.id;g.append(item);if(partBasics(p).length){const b=menuItem('기초 개념 보기',p.title+': 외울 말, 표, 규칙만 한 화면에',()=>openBasics(p.id),'menu-item part-basics');b.dataset.basics=p.id;g.append(b);}}
   body.append(fold);
  }
 }
@@ -977,7 +824,7 @@ function questionCount(cards){return cards.reduce((n,c)=>n+(Content.hasOptions(c
 // 화면의 모든 수는 "문제" 한 단위로 센다. 문제 하나가 곧 복습 일정 하나이므로(content-audit.cjs가 강제) 두 수는 같은 단위다.
 // 풀어야 할 문제 = 처음 푸는 문제(제한 없음) + 복습 주기가 된 문제. 늘 고른 범위 안에서만 센다.
 // v386: 앱이 차례를 고르지 않으므로 '풀어야 할 문제'(복습 대기열) 대신 아직 한 번도 안 푼 문제 수.
-function countLine(cards){const {seen}=historyStats();return '안 푼 문제 '+questionCount(cards.filter(c=>!seen.has(c.id)))+'/'+questionCount(cards);}
+function countLine(cards){const {seen}=historyStats();return '안 푼 핵심 문제 '+questionCount(cards.filter(c=>!seen.has(c.id)))+'/'+questionCount(cards);}
 // 그날 푼 서로 다른 문제 수. 같은 문제를 여러 번 풀어도 한 문제로 센다(풀이 횟수는 학습량 환산 시간에 따로 나온다).
 function solvedOn(ids,date){return new Set(data.history.filter(h=>h.date===date&&ids.has(h.cardId)).map(h=>h.cardId)).size;}
 function menuItem(title,detail,fn,cls='menu-item'){const b=btn('',fn,cls);b.type='button';b.append(elem('strong',title));if(detail)b.append(elem('span',detail));return b;}
@@ -1177,7 +1024,7 @@ function renderRange(){
  // 회차 범위는 대기열과 무관하게 1번부터 끝까지 나오므로 '지금 풀 차례' 수를 붙이지 않는다. 대신 순서를 알린다.
  const option=(g,title,sc,extra)=>{const inside=cards.filter(c=>inScope(c,sc)),p=firstPass(new Set(inside.map(c=>c.id)));if(!inside.length&&!extra)return;
   const total=questionCount(inside),first='첫 시도 '+p.answered+'/'+total+(p.answered?', 정답 '+p.correct:'');
-  const detail=sequentialScope(sc)?'전체 '+total+'문제, '+first+(paperRoundScope(sc)?', 순서대로 풀고 풀던 곳부터 이어짐':', 번호 순서로 안 푼 문제부터'):'풀어야 할 문제 '+questionCount(reviewQueue(inside,rangedScope(sc)).ready)+'/'+total+', '+first;
+  const {seen}=historyStats(),left=questionCount(inside.filter(c=>!seen.has(c.id))),detail='안 푼 핵심 문제 '+left+'/'+total+', '+first;
   g.append(menuItem(title,detail+(extra?', '+extra:''),()=>openScope(sc)));};
  // 공무원 기출은 과목마다 회차가 40개 가까이 된다. 한 줄로 늘어놓으면 휴대폰에서 원하는 회차를 찾기 어려워
  // 연도별로 접는다(range-fold 안에 range-fold). 최신 연도가 맨 위이고, 지금 풀던 회차가 든 연도(없으면 최신 연도)만 펼쳐 둔다.
@@ -1196,7 +1043,7 @@ function renderRange(){
   const round=scopeOf().round;
   // 자체 제작은 진도순, 기출은 회차별. 같은 문제를 여러 순서로 제공하면 어디까지 풀었는지
   // 알기 어려워진다. 문항 화면은 여전히 시대 주제를 표시하므로 분류 자체는 살아 있다.
-  const lectures=group('강별');for(const l of STUDY_LECTURES){const sc=scope('lecture-'+l.id),open=openLectureSet().has(l.id),more=hasFold(l.id)?moreCount(sc,l.id):0;option(lectures,l.title,sc,more?(open?'이 강 문제 더 풀기 켬':'더 풀기 '+more+'문제'):'');}
+  const lectures=group('강별');for(const l of STUDY_LECTURES){const sc=scope('lecture-'+l.id);option(lectures,l.title,sc,'');}
   const papers=group('기출: 회차별 심화 ('+Math.min(...Hanneung.rounds)+'~'+Math.max(...Hanneung.rounds)+'회)',!Hanneung.rounds.includes(Number(round)));for(const n of Hanneung.rounds){const count=Hanneung.rows.filter(r=>r.round===n&&Hanneung.hasExplanation(r.id)).length;option(papers,n+'회',scope(String(n)),count?'해설 '+count+'개':'');}
   const exams=group('기출: 공무원 9급 ('+paperCount+'회차)',!paperScope(round));paperYears(exams,round);
   const other=group('그 밖의 범위',!(studyScope(round)!==null||round==='core'));option(other,'한국사 전체',scope(''));
@@ -1246,67 +1093,29 @@ function renderQuiz(){
  const noteFocus=document.activeElement?.id==='noteInput',noteCaret=noteFocus?document.activeElement.selectionStart:null;
  const scope=scopeOf(),playable=data.cards.filter(isPlayable),ordered=orderedScope(scope.round);
  $('#scopeLabel').textContent=scopeLabel(scope);renderScopeStatus(scope);
- const inside=playable.filter(c=>inScope(c,scope)),paperAll=catalogOrder(inside);
- // v491: 해당 범위에 오답 또는 찍음 표시가 있는 문제만 필터를 보인다.
- const wrongIds=wrongOrGuessedIds(),wrongN=wrongIds?paperAll.filter(c=>wrongIds.has(c.id)).length:0;if(!wrongN)paperWrongOnly=false;
- const chosen=paperWrongOnly?paperAll.filter(c=>wrongIds.has(c.id)):paperAll;
- $('#paperWrongLabel').hidden=!wrongN;$('#paperWrong').checked=paperWrongOnly;$('#paperWrongCount').textContent=wrongN?'('+wrongN+'문제)':'';
- const sequential=sequentialScope(scope)&&chosen.length>0,at=sequential?paperIndex(scope,chosen):-1;
- // 파트별 점검: 대기열 대신 지금 파트에서 한 문제(partRound). 파트가 없는 범위면 기본 대기열.
- const partMode=!sequential&&queueMode()==='parts',pr=partMode?partRound(scope,inside):null;
- const queue=pr?{ready:pr.card?[pr.card]:[],waiting:[],nextAt:null}:reviewQueue(chosen,rangedScope(scope),scope.subject),due=queue.ready;
- // 전부 풀기 모드에서는 복습 대기열(due, 재시도, 형제 간격)을 거치지 않고 드릴 순서만 따른다.
- // 기출 회차: 대기열을 거치지 않고 원문 순서 그대로 낸다. 드릴을 켜면 드릴이 우선한다(회차에서는 드릴 버튼을 감춘다).
+ const paperAll=catalogOrder(playable.filter(c=>inScope(c,scope))),chosen=pickList(scope);
+ const sequential=chosen.length>0,at=sequential?paperIndex(scope,chosen):-1;
  const feedback=data.quizFeedback&&chosen.find(c=>c.id===data.quizFeedback.cardId);
- const card=feedback||(sequential?chosen[at]:due.find(c=>c.id===data.activePractice?.cardId)||due[0]);
+ const card=feedback||(sequential?chosen[at]:null);
  if(sequential&&card&&scope.subject)quizSeat(scope,card.id);
- const waiting=chosen.filter(c=>c.retryAt&&Date.parse(c.retryAt)>Date.now());$('#retryStatus').textContent=sequential||pr?'':waiting.length?waiting.length+'문제 재시도 대기: '+new Date(Math.min(...waiting.map(c=>Date.parse(c.retryAt)))).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})+'부터 다시 풀 수 있어요.':'';
- if(!sequential&&queue.waiting.length)$('#retryStatus').textContent+=' 같은 개념의 문제 '+queue.waiting.length+'개는 '+new Date(queue.nextAt).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})+'부터 풀 수 있어요.';
- // 대기열 모드는 대기열을 쓰는 화면에서만 고른다. 기출 회차와 전부 풀기는 대기열을 거치지 않는다.
- const modeBox=$('#queueModeLabel'),modeSel=$('#queueMode');
- modeBox.hidden=!chosen.length||sequential;
- if(!queueModeFilled){queueModeFilled=true;for(const [v,t] of QUEUE_MODES){const o=elem('option',t);o.value=v;if(v==='parts')partsOption=o;modeSel.append(o);}}
- if(partsOption)partsOption.disabled=!scopeUnits(scope);
- modeSel.value=queueMode();
- modeSel.onchange=()=>setQueueMode(modeSel.value);
+ $('#retryStatus').textContent='';
  const place=card?chosen.findIndex(c=>c.id===card.id)+1:chosen.length;
- const partLine=pr?partProgressLine(pr,feedback?.id):partMode&&chosen.length?'이 범위는 파트가 없어 기본 순서로 풀어요':'';
- $('#orderStatus').textContent=sequential?place+'/'+chosen.length+(paperWrongOnly?' (틀렸거나 찍은 문제만, 원문 순서)':paperRoundScope(scope)?' (원문 순서 그대로)':' (번호 순서)'):partLine;$('#orderStatus').hidden=!sequential&&!partLine;
+ $('#orderStatus').textContent=sequential?place+'/'+chosen.length+' (안 푼 문제만, '+(paperRoundScope(scope)?'원문 순서)':'번호 순서)'):'';$('#orderStatus').hidden=!sequential;
  const root=$('#card');root.replaceChildren();root.classList.toggle('paper-card',!!Hanneung.get(card?.id)&&!feedback);root.classList.toggle('gichul-card',!!Gichul.get(card?.id));root.classList.toggle('feedback-card',!!feedback);
  if(!card){
-  if(sequentialScope(scope)&&chosen.length){
-   const left=paperRoundScope(scope)||paperWrongOnly?-1:chosen.findIndex(c=>!historyStats().seen.has(c.id));
-   if(left>=0){// 건너뛴 문제가 남았으면 끝까지 왔다고만 알리고 그 문제로 보낸다.
-    const k=chosen.filter(c=>!historyStats().seen.has(c.id)).length;
-    root.append(elem('h2','이 범위의 마지막 번호까지 왔어요'),elem('p',scopeLabel(scope)+' '+chosen.length+'문제 가운데 아직 안 푼 문제가 '+k+'개 남았어요.'));
-    keyAct.enter=()=>paperJump(left);
-    root.append(btn('안 푼 첫 문제로 ('+paperNumber(chosen[left],left)+')',keyAct.enter,'primary'),btn('처음부터 다시 풀기',()=>{paperRestart();render();window.scrollTo(0,0);}));
-    if(scope.subject)root.append(btn('다른 범위 고르기',()=>go('range',scope.subject)));
-    return;
-   }
-   root.append(elem('h2',paperWrongOnly?'틀렸거나 찍은 문제를 끝까지 풀었어요':paperRoundScope(scope)?'이 회차를 끝까지 풀었어요':'이 범위를 끝까지 풀었어요'),elem('p',paperWrongOnly?scopeLabel(scope)+'에서 틀렸거나 찍은 문제 '+chosen.length+'개를 원문 순서대로 모두 다시 풀었어요. 채점 기록과 복습 일정은 평소대로 남았어요.':scopeLabel(scope)+' '+chosen.length+'문제를 1번부터 순서대로 모두 풀었어요. 채점 기록과 복습 일정은 평소대로 남았어요.'));
-   {const nb=conceptNextBtn(scope,chosen);if(nb){keyAct.enter=nb.onclick;root.append(nb);}}
-   root.append(btn('처음부터 다시 풀기',()=>{paperRestart();render();window.scrollTo(0,0);},keyAct.enter?'':'primary'));
+  if(paperAll.length&&!chosen.length){
+   root.append(elem('h2',paperRoundScope(scope)?'이 회차를 모두 풀었어요':'이 범위 문제를 모두 풀었어요'),elem('p',scopeLabel(scope)+' '+paperAll.length+'문제를 한 번씩 모두 풀었어요. 푼 문제는 다시 나오지 않아요.'));
+   {const nb=conceptNextBtn(scope,paperAll);if(nb){keyAct.enter=nb.onclick;root.append(nb);}}
    if(scope.subject)root.append(btn('다른 범위 고르기',()=>go('range',scope.subject)));
    return;
   }
-  if(pr?.done){renderPartSummary(root,scope,pr);return;}
-  if(queueMode()==='wrong'&&chosen.length&&!waiting.length){
-   root.append(elem('h2','틀렸거나 찍은 문제가 없어요'),elem('p',scopeLabel(scope)+'에서 아직 틀렸거나 찍은 문제가 없어요. 기본 모드로 돌아가면 평소 순서대로 이어서 풀 수 있어요.'));
-   root.append(btn('기본 모드로 돌아가기',()=>setQueueMode('default'),'primary'));
-   if(scope.subject)root.append(btn('다른 범위 고르기',()=>go('range',scope.subject)));
-   return;
-  }
-  const more=moreScope(scope),moreN=more&&!openLectureSet().has(more)?moreCount(scope,more):0,kind=more?foldKind(more):'';
-  root.append(elem('h2',moreN&&!chosen.length?(kind==='formula'?'이 공식 문제는 모두 더 풀기에 있어요':'이 범위 문제는 모두 더 풀기에 있어요'):queue.waiting.length?'비슷한 내용은 잠시 뒤 다시 풀어요':waiting.length?'잠시 뒤 틀린 문제를 다시 풀어요':data.cards.length&&!playable.length?'풀 수 있는 문제가 아직 없어요':'오늘 풀 문제를 마쳤어요'));
+  root.append(elem('h2',data.cards.length&&!playable.length?'풀 수 있는 문제가 아직 없어요':'오늘 풀 문제를 마쳤어요'));
   const t=topicRange(scope.round),index=StudyTopics.list.findIndex(x=>x.id===t?.id),set=studyScope(scope.round);
   const nextTopic=t&&StudyTopics.list.slice(index+1).find(x=>data.cards.some(c=>isPlayable(c)&&inScope(c,{subject:'한국사',round:(t.papers?'papers-':'topic-')+x.id})));
   const lecture=STUDY_LECTURES.findIndex(l=>l.id===lectureScope(scope.round)),nextLecture=lecture>=0?STUDY_LECTURES[lecture+1]:null;
-  if(moreN)root.append(elem('p',(kind==='lecture'?'이 강은 핵심 '+coreSize(more)+'문제만':kind==='unit'?'이 단원은 핵심 '+coreSize(more)+'문제만':'이 공식은 단원마다 고른 핵심 문제만')+' 보여 주고 있어요. 나머지 '+moreN+'문제도 풀려면 아래 버튼을 누르세요.','status'));
   if(nextTopic)root.append(btn('다음 주제 풀기: '+nextTopic.title,()=>openScope({subject:'한국사',round:(t.papers?'papers-':'topic-')+nextTopic.id}),'primary'));
   else if(nextLecture)root.append(btn('다음 강 풀기: '+nextLecture.title,()=>openScope({subject:'한국사',round:'lecture-'+nextLecture.id}),'primary'));
   else if(set>0&&set<STUDY_SETS.length)root.append(btn('다음 묶음 풀기',()=>openScope({subject:'한국사',round:'study-20260910-'+(set+1)}),'primary'));
-  if(moreN)root.append(btn(foldLabel(more)+' ('+moreN+'문제)',()=>setLectureOpen(more,true)));
   if(scope.subject)root.append(btn('다른 범위 고르기',()=>go('range',scope.subject)));
   return;
  }
@@ -1349,7 +1158,7 @@ function renderQuiz(){
  }
  restoreExplanationPanels(opened);
  // 다음에 낼 문제들의 조각을 미리 받아 둔다(과목, 단원이 섞인 대기열에서 문제 사이에 '불러오는 중'이 보이지 않게). 실패는 남기지 않는다.
- Content.prefetch((sequential?chosen.slice(at+1,at+3):due.filter(c=>c.id!==card.id).slice(0,3)).map(c=>c.id));
+ Content.prefetch(chosen.slice(at+1,at+3).map(c=>c.id));
  if(hadFocus&&$('#practiceInput')&&!feedback){$('#practiceInput').focus();$('#practiceInput').setSelectionRange(caret,caret);}
  if(noteFocus&&$('#noteInput')){$('#noteInput').focus();$('#noteInput').setSelectionRange(noteCaret,noteCaret);}
  // v405: 키보드로 풀던 중이면(마지막 입력이 키) 직접 쓰기 문제의 칸에 한 번 포커스를 둔다(손가락으로 칸을 누르지 않게). 화면만 다시 그릴 때는 다시 넣지 않는다.
@@ -1796,7 +1605,7 @@ function renderFeedback(root,card,quiz,lesson,label,after){
  banner.append(elem('strong',f.result==='correct'?'정답입니다':f.result==='unsure'?'정답이에요. 설명을 보고 풀어서 내일 다시 연습해요':'틀렸어요'));
  if(f.result==='wrong')banner.append(quiz.marks&&quiz.choices[f.selectedIndex]!==undefined?markedLine('내 답: ',quiz,f.selectedIndex):elem('p','내 답: '+(quiz.type==='text'?f.userAnswer:quiz.choices[f.selectedIndex]??'')));
  banner.append(quiz.marks?markedLine('정답: ',quiz,quiz.correctIndex):elem('p','정답: '+correct));root.append(banner);{const award=xpAwardNode(reviewId);if(award)root.append(award);}
- const guessBtn=btn('찍었음',()=>{if(toggleGuess(card.id))paintGuess();},'secondary guess-toggle');guessBtn.id='guessToggle';function paintGuess(){guessBtn.setAttribute('aria-pressed',String(!!data.guessMarks?.find(r=>r.cardId===card.id)?.guess));const ids=wrongOrGuessedIds(),n=data.cards.filter(c=>isPlayable(c)&&inCurrent(c)&&ids.has(c.id)).length;$('#paperWrongLabel').hidden=!n;$('#paperWrongCount').textContent=n?'('+n+'문제)':'';}paintGuess();root.append(guessBtn);
+ const guessBtn=btn('찍었음',()=>{if(toggleGuess(card.id))paintGuess();},'secondary guess-toggle');guessBtn.id='guessToggle';function paintGuess(){guessBtn.setAttribute('aria-pressed',String(!!data.guessMarks?.find(r=>r.cardId===card.id)?.guess));}paintGuess();root.append(guessBtn);
  appendCorrection(root,quiz);
  const main=elem('details',undefined,'lesson explanation-main');main.append(elem('summary','해설 보기'));const byChoice=Practice.explainByChoice(quiz);if(byChoice)main.append(choiceExplanations(quiz,byChoice,f.selectedIndex));else{if(quiz.marks)main.append(markedList(quiz));main.append(...explanationParts(quiz.explanation||card.explanation||''));}attachExplanationCredit(main,reviewId,'feedback');root.append(main);if(card.id.startsWith('en-'))WordOrder.mount(root,quiz);
  appendNewPaperExplanation(root,card.id,quiz.explanation||card.explanation,reviewId,'feedback-supplement');
@@ -1807,8 +1616,7 @@ function renderFeedback(root,card,quiz,lesson,label,after){
  if(quiz.type==='choice'&&quiz.choiceImages)appendPhotoChoices(recap,quiz,null,f.selectedIndex);
  else if(quiz.type==='choice'){const choices=elem('div',undefined,'quiz-choices recap-choices');if(quiz.image)choices.classList.add('paper-choices');quiz.choices.forEach((choice,i)=>{const label=quiz.fixedOrder?choice:(i+1)+'. '+(quiz.marks?'':choice),b=underlineButton(elem('button',label),label);if(quiz.marks)b.append(markedChoice(choice,quiz.marks[i],okLabel(quiz)));b.type='button';b.disabled=true;if(i===quiz.correctIndex)b.classList.add('quiz-correct');else if(i===f.selectedIndex)b.classList.add('quiz-wrong');choices.append(b);});recap.append(choices);}
  root.append(recap);
- const dueCard=data.cards.find(c=>c.id===card.id);
- root.append(elem('p','풀이 완료: 환산 시간 +1분','study-credit-award'),elem('small','다음 복습: '+dueCard.due,'next-review'));
+ root.append(elem('p','풀이 완료: 환산 시간 +1분','study-credit-award'));
  const source=(Content.core(card.id)||card).source;if(quiz.type==='text'||source)root.append(elem('small',quiz.type==='text'?(card.id.startsWith('en-day1-')?'영어 문장의 구조와 동사 유형 자체 제작 연습':card.id.startsWith('en-day2-')?'영어 동사의 형태, 명사, 일치 자체 제작 연습':card.id.startsWith('en-day3-')?'영어 Day 3 문법 포인트 찾기 자체 제작 연습':card.id.startsWith('en-day4-')?'영어 Day 4 문법 포인트 찾기 자체 제작 연습':card.id.startsWith('en-day5-')?'영어 Day 5 문법 포인트 찾기 자체 제작 연습':/^en-day1[1-5]-/.test(card.id)?'영어 Day '+card.id.slice(6,card.id.indexOf('-',6))+' 실전문제 연습 기반 자체 제작 연습':/^en-day([6-9]|10)-/.test(card.id)?'영어 Day '+card.id.slice(6,card.id.indexOf('-',6))+' 문법 포인트 찾기 훈련 기반 자체 제작 연습':card.id.startsWith('en-formula-')?'문법 공식 훈련 자체 제작 연습':'대화 학습과 수일치 정리 기반 자체 제작 연습'):source,'source-line'));
  const next=btn(nextLabel(reviewId),()=>{const state=structuredClone(data);delete state.quizFeedback;delete state.activePractice;if(commit(state)){sessionDirty=true;render();window.scrollTo(0,0);}},'primary next-question');next.id='nextQuestion';next.dataset.review=reviewId||'';root.append(next);
  // v405: 채점 뒤 Enter와 →는 '다음 문제'. 이 답으로 기초 개념에서 들어온 파트를 다 풀었으면 '다음 개념으로'도 여기 둔다(건너뛴 문제를 마지막에 푼 때도 끝 화면까지 넘기지 않게).
@@ -1850,31 +1658,22 @@ function answerPractice(id,input){
  if(active?.cardId!==id){stale();return;}const quiz=active.exercise;
  if(quiz.image){const img=$('#card .paper-image img');if(!img?.complete||!img.naturalWidth){notify('문제 이미지가 표시된 뒤 답을 골라 주세요.');return;}}
  if(quiz.choiceImages&&[...document.querySelectorAll('#card .photo-choices img')].some(img=>!img.complete||!img.naturalWidth)){notify('보기 사진이 모두 표시된 뒤 답을 골라 주세요.');return;}
- const sequential=sequentialScope(scopeOf());
- // 회차에서는 대기열이 아니라 "지금 차례인 문항인가"만 본다.
- const pr=!sequential&&queueMode()==='parts'?partRound(scopeOf(),data.cards.filter(inCurrent)):null;
- if(sequential){const all=catalogOrder(data.cards.filter(inCurrent)),wrongIds=paperWrongOnly?wrongOrGuessedIds():null,list=wrongIds?all.filter(c=>wrongIds.has(c.id)):all;if(list[paperIndex(scopeOf(),list)]?.id!==id){stale();return;}}
- // 파트별 점검: 지금 파트에서 낸 그 문제의 답만 받는다.
- else if(pr){if(pr.card?.id!==id){stale();return;}}
- // 같은 개념 간격으로 기다리던 문제는 화면이 앞당겨 보여 줄 수 있다. 그사이 다른 문제의 간격이 먼저 끝나도 보여 준 문제의 답은 받는다.
- // v247: 쌍둥이만 남아 그대로 내던 문제(ReviewPolicy.skipTwins — "남는 것이 쌍둥이뿐이면 그대로")가 화면에 있는 동안 다른 문제가 풀 차례가 되면
- // (앞서 틀린 문제의 5분 대기가 끝나는 순간 등) 화면의 문제는 대기열에서 다시 빠진다. 그때 누른 답이 '풀 차례가 바뀌어…'로 버려졌다(틀렸던 문제가 다시 나오는 순간 누름이 먹지 않던 일).
- // 보여 준 문제의 답은 받는다: 그 문제 하나만으로 대기열을 만들어도 풀 수 있는 문제이면 된다(다른 기기에서 이미 풀려 풀 차례가 아니게 된 문제는 지금처럼 다시 그린다).
- else{const pool=data.cards.filter(inCurrent),sc=scopeOf(),has=q=>q.ready.some(c=>c.id===id)||q.waiting.some(w=>w.card.id===id);if(!has(reviewQueue(pool,rangedScope(sc),sc.subject))&&!has(reviewQueue(pool.filter(c=>c.id===id),rangedScope(sc),sc.subject))){stale();return;}}
+ // 지금 차례인 문항(pickList의 자리)의 답만 받는다.
+ {const list=pickList(scopeOf());if(list[paperIndex(scopeOf(),list)]?.id!==id){stale();return;}}
  if(quiz.type==='text'&&!String(input).trim()){notify('답을 입력한 다음 채점해 주세요.');return;}
  if(quiz.type==='choice'&&(!Number.isInteger(input)||input<0||input>=quiz.choices.length))return;
  const correct=quiz.type==='text'?Practice.grade(quiz,input):input===quiz.correctIndex;
  const next=structuredClone(data),c=next.cards.find(c=>c.id===id),result=correct?(active.assisted?'unsure':'correct'):'wrong';
  delete c.pendingAttempt;c.pendingAttempt=ReviewLearning.begin(c,data.history,result==='correct'?'remember':result==='unsure'?'partial':'none');
  // 같은 날 한 회차를 몰아서 풀어도 간격이 부풀지 않도록 드릴과 같은 assess 래퍼를 그대로 쓴다.
- const assessed=sequential?ReviewLearning.assessRepeat(c,data.history,result):ReviewLearning.assess(c,data.history,result);if(result==='unsure')delete assessed.card.retryAt;
+ const assessed=ReviewLearning.assess(c,data.history,result);
  next.cards[next.cards.findIndex(c=>c.id===id)]=assessed.card;
  if(!quiz.exerciseId)quiz.exerciseId=id+'-'+Practice.fingerprint(JSON.stringify([quiz.type,quiz.question,quiz.answers||quiz.choices[quiz.correctIndex]]));
  let detail;try{detail=ReviewRecord.create(c,quiz,input,PRACTICE_BANK[id],ReviewPolicy.concept(id),active.assisted);}catch{notify('답안이나 문제 정보를 저장할 수 없어요. 입력 길이를 확인해 주세요.');return;}
  const reviewId=crypto.randomUUID();next.history.push({id:reviewId,...assessed.entry,mode:'quiz',detail});
  if(next.practiceDrafts)delete next.practiceDrafts[id];
  next.quizFeedback={cardId:id,reviewId,selectedIndex:quiz.type==='choice'?input:-1,userAnswer:quiz.type==='text'?String(input):'',result,exercise:quiz};
- delete next.activePractice;notify('');if(commit(next)){if(sequential)paperAdvance();sessionDirty=true;render();window.scrollTo(0,0);}
+ delete next.activePractice;notify('');if(commit(next)){sessionDirty=true;render();window.scrollTo(0,0);}
 }
 // 설치 묶음에 없는 연습 문제(영어: 나뉜 규칙 문제, 영어 Day 1~15, 문법 공식 훈련 / 국어: 논리 독해 1~6장, 독해 1~3장, 국어 문법, 공문서 수정, 어휘)는 그 문제 자체에서 카드 내용을 만든다. 문제 하나 = 카드 하나다.
 // 과목은 연습 문제에 적힌 subject를 따르고, 적혀 있지 않으면 영어다(기존 영어 문제는 subject를 따로 적지 않았다).
@@ -1926,9 +1725,6 @@ for(const b of document.querySelectorAll('[data-back],#quizBack')){const u=docum
 $('#studyTimeMore').onclick=()=>{creditHistoryLimit+=30;renderStudyCredit();};
 $('#subjectGoalSave').onclick=()=>{const v=Number($('#subjectGoalInput').value);if(!Number.isInteger(v)||v<1||v>500){notify('하루 목표는 1~500 사이의 숫자로 적어 주세요.');return;}setSubjectGoal(viewSubject,v);};
 $('#subjectGoalClear').onclick=()=>setSubjectGoal(viewSubject,null);
-$('#paperWrong').onchange=e=>{paperWrongOnly=e.target.checked;paperCursor=null;render();paperRestart();render();window.scrollTo(0,0);};
-$('#includeMastered').onchange=e=>{const next=structuredClone(data);if(e.target.checked)next.includeMastered=true;else delete next.includeMastered;delete next.quizFeedback;delete next.activePractice;if(commit(next)){notify(e.target.checked?'이 범위의 외운 문제도 복습일이 되면 나와요.':'외운 문제는 이 범위에서 빼요.');render();}};
-$('#moreLecture').onchange=e=>{const lecture=moreScope(scopeOf());if(lecture)setLectureOpen(lecture,e.target.checked);else render();};
 $('#homeScore').onclick=()=>go('progress');
 document.addEventListener('keydown',appKey);
 // 손가락으로 누르면 '키보드로 풀던 중'을 끈다(직접 쓰기 칸에 저절로 포커스를 두지 않는다. 키 안내 줄은 그대로).
@@ -1943,7 +1739,6 @@ $('#targetReset').onclick=()=>saveTarget(null);
  if(r&&VIEWS.includes(r.view)&&r.view!=='home'&&Date.now()-r.at<120000){view=r.view;viewSubject=typeof r.subject==='string'?r.subject:'';if(view==='basics'){if(typeof r.part==='string'&&(PARTS.part(r.part)||conceptItem(r.part))){basicsPart=r.part;if(r.from==='concepts')basicsFrom='concepts';}else view='parts';}
   try{history.pushState({view,subject:viewSubject,depth:1,...(view==='basics'?{part:basicsPart,from:basicsFrom}:{})},'');}catch{}if(view==='quiz')sessionDirty=true;}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render();});render();
-setInterval(()=>{if(view==='quiz'&&!document.hidden&&!$('#card .question')&&reviewQueue(data.cards.filter(inCurrent),rangedScope(scopeOf()),scopeOf().subject).ready.length)render();},15000);
 // 서비스 워커 등록 + 새 버전 알아채기. v258까지는 시작할 때 한 번만 sw.js를 다시 봤다 — 탭을 열어 둔 채로는 새 판을 영영 몰랐고,
 // 다른 탭이 새 워커를 켜도(skipWaiting + clients.claim) 이 탭은 메모리의 옛 스크립트로 계속 돌았다. 이제 시작, 앞으로 나옴, 포커스, 연결됨, 몇 분마다 확인한다.
 {const AU=globalThis.AppUpdate,build=globalThis.APP_BUILD||'',v=$('#appVersion');if(v)v.textContent=AU?AU.label(build):'';

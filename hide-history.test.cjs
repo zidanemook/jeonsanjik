@@ -1,5 +1,5 @@
 // app.js를 가짜 DOM 위에서 실제로 돌려, 화면, 기록, 복습 일정이 어떻게 맞물리는지 확인한다.
-// 문제 하나가 카드 하나다. v386부터 모든 범위를 번호 순서로 낸다(앱이 차례를 고르지 않는다): 회차가 아니면 안 푼 첫 문제부터, 기출 회차는 원문 순서로 풀던 곳부터.
+// 문제 하나가 카드 하나다. v502부터 범위 안의 핵심 문제 중 안 푼 문제만 번호 순서로 낸다(한 번이라도 푼 문제는 다시 안 나온다).
 // 건너뛰기, 이전, 번호 고르기로 자리만 옮긴다. 화면의 모든 수는 "문제" 한 단위다.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 function el(tag='div'){
@@ -47,8 +47,9 @@ const raw=run('data.cards.length');
 const hidden=run("data.cards.find(c=>c.subject==='한국사').id");
 assert.ok(run("data.cards.some(c=>c.subject==='한국사')"),'content stays installed');
 assert.equal(run("data.cards.filter(isPlayable).some(c=>c.subject==='한국사')"),false);
-assert.equal(run("reviewQueue(data.cards).ready.some(c=>c.subject==='한국사')"),false);
-assert.equal(run("reviewQueue(data.cards).waiting.some(w=>w.card.subject==='한국사')"),false);
+// v502: reviewQueue(ready/waiting) 검사는 지웠다. 출제 목록 pickList에도 한국사가 없어야 한다.
+assert.equal(run("typeof reviewQueue"),'undefined');
+assert.equal(run("pickList({subject:''}).some(c=>c.subject==='한국사')"),false);
 for(const s of four){
  run('go("subject",'+JSON.stringify(s)+')');assert.ok(text('#subjectTitle').includes(s));
  run('go("range",'+JSON.stringify(s)+')');noHistory('#rangeList');
@@ -91,14 +92,15 @@ assert.ok(!J('data.memorizeShown').includes(visibleMemo+':0'),'reset still clear
 run("openScope({subject:'한국사',round:'lecture-02'},true)");
 assert.ok(four.includes(run('scopeOf().subject')));assert.notEqual(run('data.activePractice?.cardId'),hidden);
 assert.equal(run('data.cards.length'),raw);
-run(`data.history[0].result='wrong';data.guessMarks=[{cardId:${JSON.stringify(hidden)},guess:true,at:Date.now()}];withQueueMode(data,'','wrong');paperWrongOnly=true;openScope({subject:''});`);
+run(`data.history[0].result='wrong';data.guessMarks=[{cardId:${JSON.stringify(hidden)},guess:true,at:Date.now()}];openScope({subject:''});`);
+// v502: 틀린 문제 모드(withQueueMode/paperWrongOnly, #paperWrongLabel)와 reviewQueue 검사는 지웠다.
 assert.equal(run("data.cards.filter(inCurrent).some(c=>c.subject==='한국사')"),false,'mixed scope excludes history');
-assert.equal(run("reviewQueue(data.cards).ready.some(c=>c.subject==='한국사')"),false,'wrong queue excludes history');
-assert.equal(nodes.get('#paperWrongLabel').hidden,true,'hidden wrong and guessed solves do not count');
+assert.equal(run("pickList(scopeOf()).some(c=>c.subject==='한국사')"),false,'pick list excludes history');
+assert.notEqual(run('data.activePractice?.cardId'),hidden);
 
 // Clearing the one switch restores every history entry point with the same data.
 run("HIDDEN_SUBJECTS.clear(); go('home','')");
 assert.ok(text('#subjectList').includes('한국사'));
 run("go('range','한국사')");assert.ok(text('#rangeList').includes('회'));assert.ok(text('#rangeList').includes('02'));
 run("go('memorize','')");assert.ok(text('#memorizeBody').includes('한국사'));
-console.log('PASS hidden history: four subjects, ranges, concepts, memo, badges, score, totals, resume, queues, preserved records and restore');
+console.log('PASS hidden history: four subjects, ranges, concepts, memo, badges, score, totals, resume, pick list, preserved records and restore');

@@ -298,10 +298,10 @@ console.log('practice: every English grammar/translation choice question marks e
   for(let n=0;n<3;n++){const e=practice.select({id,question:'',explanation:''},Array.from({length:n},()=>({cardId:id})),bank,{}),r=practice.explainByChoice(e);
    assert.ok(r,id);e.choices.forEach((c,i)=>assert.equal(r.per[i],authored.per[v.choices.indexOf(c)],'섞인 보기에 맞는 설명: '+id));assert.deepEqual(r.rest,authored.rest);}
  }
- assert.equal(split,1444,'영어 문장형 1444문제(Day 1 40, Day 2 40, Day 3 116, Day 4 102, Day 5 130, Day 6 137, Day 7 150, Day 8 64, Day 9 62, Day 10 60, Day 11 58, Day 12 58, Day 13 55, Day 14 66, Day 15 68, 문법 공식 훈련 238)가 보기별 해설로 나뉜다');
- // 번호 없이 서술한 해설(국어 논리 등)과 번호가 모자라거나 겹치는 해설은 나누지 않고 원래대로 보여 준다.
- assert.equal(practice.explainByChoice(bank['ko-logic1-01'].variants[0]),null);
+ assert.equal(split,4431,'국어 객관식 2987문제 + 영어 문장형 1444문제(Day 1 40, Day 2 40, Day 3 116, Day 4 102, Day 5 130, Day 6 137, Day 7 150, Day 8 64, Day 9 62, Day 10 60, Day 11 58, Day 12 58, Day 13 55, Day 14 66, Day 15 68, 문법 공식 훈련 238)가 보기별 해설로 나뉜다');
+ // 번호 없이 서술한 해설과 번호가 모자라거나 겹치는 해설은 나누지 않고 원래대로 보여 준다(v502부터 국어 객관식도 모두 번호로 나뉘어 대조군은 만든 글로).
  const base={type:'choice',choices:['a','b','c','d'],correctIndex:0};
+ assert.equal(practice.explainByChoice({...base,explanation:'정답 근거: x\n\n보기 비교: ‘b’는 y, ‘c’는 z, ‘d’는 w다.'}),null,'번호 없음');
  assert.equal(practice.explainByChoice({...base,explanation:'정답 근거: x\n\n보기 비교: ② y ③ z'}),null,'빠진 번호');
  assert.equal(practice.explainByChoice({...base,explanation:'정답 근거: x\n\n보기 비교: ② y ② z ④ w'}),null,'겹친 번호');
  assert.deepEqual(practice.explainByChoice({...base,explanation:'정답 근거: x\n\n보기 비교: ② y ③ z ④ w\n\n기억 연결: m'}),{per:['x','y','z','w'],rest:['기억 연결: m']});

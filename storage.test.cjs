@@ -77,6 +77,13 @@ function createBackend(){
 // ── 앱 한 대(가짜 DOM + 가짜 시계). build: 'new' = 지금 파일, 'old' = fixtures/v247 ──
 const OLD=new Set(['app.js','sync.js','sync-core.js']);
 const scriptList=build=>[...read('index.html').matchAll(/<script src="([^"?]+)\?v=\d+"><\/script>/g)].map(m=>m[1]).filter(f=>f!=='firebase-config.js'&&!(build==='old'&&f==='storage.js'));
+// v502: 지금 learning.js, review-policy.js에서 지운 함수(queue, separate, skipTwins)를 옛 판(v247 app.js)이 부른다 → 옛 판에만 v501의 그 함수를 되붙인다(새 판에는 붙이지 않는다).
+const OLD_LIBS=new vm.Script("(()=>{const day=d=>ReviewSchedule.day(d);"+
+"ReviewLearning.queue=(cards,now=new Date())=>{const today=day(now);return cards.filter(c=>c.pendingAttempt||(c.retryAt?Date.parse(c.retryAt)<=now.getTime():c.due&&c.due<=today)).sort((a,b)=>Number(!!b.pendingAttempt)-Number(!!a.pendingAttempt)||(a.retryAt||a.due).localeCompare(b.retryAt||b.due));};"+
+"const P=ReviewPolicy,concept=P.concept,at=row=>Date.parse(row.at||row.date+'T12:00:00+09:00'),order=(a,b)=>at(a)-at(b)||a.id.localeCompare(b.id);"+
+"P.separate=(due,history,now=Date.now())=>{const latest=new Map();for(const row of history){const g=row.detail?.conceptId||row.cid||concept(row.cardId),prev=latest.get(g);if(!prev||order(row,prev)>0)latest.set(g,row);}const ready=[],waiting=[];for(const card of due){const last=latest.get(concept(card.id));const until=last&&last.cardId!==card.id?at(last)+P.GAP_MS:0;if(until>now)waiting.push({card,until});else ready.push(card);}return {ready,waiting,nextAt:waiting.length?Math.min(...waiting.map(w=>w.until)):null};};"+
+"P.TWIN_MIN=3;P.skipTwins=(list,history)=>{const latest=new Map(),seen=new Set(),solved=new Map();for(const row of history){seen.add(row.cardId);if(row.mode!=='quiz')continue;const g=row.detail?.conceptId||row.cid||concept(row.cardId),prev=latest.get(g);if(!prev||order(row,prev)>0)latest.set(g,row);if(row.result==='correct'){if(!solved.has(g))solved.set(g,new Set());solved.get(g).add(row.cardId);}}"+
+"const twin=card=>{const g=concept(card.id);return g!==card.id&&!seen.has(card.id)&&latest.get(g)?.result==='correct'&&(solved.get(g)?.size||0)>=3;};const keep=list.filter(c=>!twin(c));return {cards:keep.length?keep:list,skipped:keep.length?list.length-keep.length:0};};})()",{filename:'v247-libs.js'});
 const sources=new Map();const source=(f,build)=>{const k=build+'/'+f;if(!sources.has(k))sources.set(k,new vm.Script((build==='old'&&OLD.has(f)?read('fixtures/v247/'+f):read(f)).replace("const HIDDEN_SUBJECTS=new Set(['한국사']);","const HIDDEN_SUBJECTS=new Set();"),{filename:(build==='old'&&OLD.has(f)?'v247/':'')+f}));return sources.get(k);};
 function el(tag='div'){const node={tag,children:[],attrs:{},dataset:{},_text:'',hidden:false,disabled:false,open:false,
  get textContent(){return node._text;},set textContent(v){node._text=String(v);node.children=[];},append(...k){node.children.push(...k);},replaceChildren(...k){node.children=k;},
@@ -91,8 +98,9 @@ async function boot({build='new',local,backend=null,now=Date.parse('2026-10-08T0
  const nodes=new Map(),clock={now},timers=[],listeners=new Map(),conn=backend?backend.connect():null,blobs=[];
  nodes.set('#card .paper-image img',Object.assign(el('img'),{complete:true,naturalWidth:10}));
  const RealDate=Date;class FakeDate extends RealDate{constructor(...a){if(a.length)super(...a);else super(clock.now);}static now(){return clock.now;}}
- const doc={createElement:t=>el(t),createTextNode(t){const n=el('#text');n._text=String(t);return n;},body:el('body'),activeElement:null,hidden:false,visibilityState:'visible',
-  querySelector(sel){if(!nodes.has(sel))nodes.set(sel,el(sel));return nodes.get(sel);},querySelectorAll(){return [];},addEventListener(type,fn){if(!listeners.has(type))listeners.set(type,[]);listeners.get(type).push(fn);}};
+ // v502: 안 푼 문제만 내므로 영어 전체 범위에서 어순 문제(WordOrder.mount — parent.ownerDocument를 쓴다)도 나온다 → 가짜 요소에 ownerDocument를 단다.
+ const doc={createElement:t=>Object.assign(el(t),{ownerDocument:doc}),createTextNode(t){const n=el('#text');n._text=String(t);return n;},body:el('body'),activeElement:null,hidden:false,visibilityState:'visible',
+  querySelector(sel){if(!nodes.has(sel))nodes.set(sel,Object.assign(el(sel),{ownerDocument:doc}));return nodes.get(sel);},querySelectorAll(){return [];},addEventListener(type,fn){if(!listeners.has(type))listeners.set(type,[]);listeners.get(type).push(fn);}};
  const ctx={document:doc,console,localStorage:local,crypto:{randomUUID:()=>'7e57'+build.slice(0,3)+'-0000-4000-8000-'+(uuidSeq++).toString(16).padStart(12,'0')},
   history:{state:{depth:0},pushState(s){this.state=s;},replaceState(s){this.state=s;}},navigator:{onLine:true,storage:{persisted:async()=>false,persist:async()=>true}},
   setInterval:()=>1,clearInterval(){},setTimeout(fn,ms){timers.push({fn,ms});return timers.length;},clearTimeout(id){if(timers[id-1])timers[id-1].fn=null;},
@@ -105,7 +113,7 @@ async function boot({build='new',local,backend=null,now=Date.parse('2026-10-08T0
  ctx.window=ctx;ctx.self=ctx;vm.createContext(ctx);
  ctx.fetch=url=>{let m=/^chunks\/([a-z]-[a-z0-9-]+)\.json/.exec(url);if(m){const b=fs.readFileSync(path.join(DIR,'chunks',m[1]+'.json'));return Promise.resolve({ok:true,status:200,arrayBuffer:()=>Promise.resolve(b.buffer.slice(b.byteOffset,b.byteOffset+b.length))});}
   m=/^gichul\/([a-z0-9-]+)\.json$/.exec(url);if(m)return Promise.resolve({ok:true,status:200,json:()=>Promise.resolve(JSON.parse(read('gichul/'+m[1]+'.json')))});return Promise.reject(Error('unexpected fetch '+url));};
- for(const f of scriptList(build)){if(f==='sync.js'&&!sync)continue;source(f,build).runInContext(ctx);}
+ for(const f of scriptList(build)){if(f==='sync.js'&&!sync)continue;if(build==='old'&&f==='app.js')OLD_LIBS.runInContext(ctx);source(f,build).runInContext(ctx);}
  const run=code=>historyVm(code,ctx),tick=()=>new Promise(r=>setImmediate(r)),settle=async(n=12)=>{for(let round=0;round<200;round++){for(let i=0;i<n;i++)await tick();if(!backend||!backend.busy())break;}for(let i=0;i<4;i++)await tick();};
  const app={build,ctx,run,nodes,clock,timers,local,backend,conn,blobs,settle,
   text:sel=>nodes.get(sel)?.textContent||'',
@@ -124,7 +132,8 @@ async function boot({build='new',local,backend=null,now=Date.parse('2026-10-08T0
  await settle();return app;
 }
 // 견줄 모양: 문제 일정(글 없는 칸), 풀이(사본 붙임), 열람, 나머지 칸. 사본은 app.details로 붙인다.
-const SCHEDULE=['id','created','due','ease','interval','streak','chance','relearn','retryAt'];
+// v502: 5분 재시도 retryAt은 새 판이 만들지 않고 merge가 지운다 → 견주는 일정 칸에서 뺐다(옛 판이 읽은 옛 retryAt은 새 판에 없어야 한다, 아래 3에서 확인).
+const SCHEDULE=['id','created','due','ease','interval','streak','chance','relearn'];
 const pick=(o,keys)=>{const out={};for(const k of keys)if(o[k]!==undefined)out[k]=o[k];return out;};
 const leanCards=cards=>cards.map(c=>pick(c,SCHEDULE));
 function fullHistory(app,rows){const b=app.backend,key=app.run('KEY');return rows.map(h=>{if(h.detail||h.ex===undefined)return h;const {ex,cid,...row}=h,d=app.run('pendingDetails').get(h.id)||b.get('detail',[key,h.id])?.d;assert.ok(d,'사본이 있다: '+h.id);return {...row,detail:d};});}
@@ -174,13 +183,16 @@ const time=async(label,fn)=>{const t=Date.now(),v=await fn();return [v,Date.now(
  {const local=makeLocal(),backend=createBackend();local.quota=QUOTA;local.setItem('chagog-v1',baseRaw);
   // 옛 판이 같은 글을 읽은 모습(기준).
   const oldLocal=makeLocal();oldLocal.setItem('chagog-v1',baseRaw);const old=await boot({build:'old',local:oldLocal});const expected=whole(old);
-  const screen=app=>[/* #due는 v386부터 '안 푼 문제'라 옛 판과 뜻이 다르다 */'#total','#done','#retention','#studyToday','#studyTotal','#studyCreditCount'].map(s=>app.text(s)).join(' | ')+' | '+app.run("JSON.stringify(Gichul.subjects.concat(['영어','국어','한국사']).map(s=>[s,questionCount(data.cards.filter(c=>isPlayable(c)&&c.subject===s)),reviewQueue(data.cards.filter(c=>c.subject===s),false,s).ready.length]))");
+  const screen=app=>[/* #due는 v386부터 '안 푼 문제'라 옛 판과 뜻이 다르다. #total, #retention은 v502부터 핵심 문제만 세어 아래에서 따로 본다 */'#done','#studyToday','#studyTotal','#studyCreditCount'].map(s=>app.text(s)).join(' | ')+' | '+app.run("JSON.stringify(Gichul.subjects.concat(['영어','국어','한국사']).map(s=>[s,questionCount(data.cards.filter(c=>c.subject===s))]))");// v502: reviewQueue(복습 대기열)는 지웠고 isPlayable은 핵심 문제만이라 옛 판과 뜻이 달라 뺐다 — 과목마다 옮긴 문제 수만 견준다.
   // v386부터 새 판은 핵심 20 접기를 끈다(모든 문제가 보인다). 옛 판(v247)도 접기만 끄고 견준다 — 수가 바뀐 까닭은 접기뿐이고 옮긴 상태는 같아야 한다.
   old.run('foldedLecture=()=>null');old.run("go('progress')");const oldScreen=screen(old);
   const [a,ms]=await time('migrate',()=>boot({local,backend}));assert.equal(a.mode(),'idb');
   same(whole(a),expected,'옮긴 상태 = 옛 판이 읽은 상태(문제 일정, 풀이와 사본, 열람, 설정, 풀던 자리)');
+  assert.ok(old.state().cards.some(c=>c.retryAt),'옛 글에는 retryAt이 있다');assert.ok(a.state().cards.every(c=>c.retryAt===undefined),'v502: 옮긴 새 판에는 retryAt이 없다');
   a.run("go('progress')");// 옛 판(v247, fixtures 그대로)은 '풀이 N회'와 '해설 M회' 사이에 U+00B7을 찍었고, 새 판(v254~)은 쉼표다 — 사이 글자만 맞춰 수를 견준다. 그 글자는 이 파일에 글자 그대로 적지 않고 코드 값으로 만든다.
   const OLD_SEP='회 '+String.fromCharCode(0xB7)+' 해설 ';assert.ok(oldScreen.includes(OLD_SEP),'옛 판 화면 글의 꼴');assert.equal(screen(a),oldScreen.split(OLD_SEP).join('회, 해설 '),'홈, 진행상황의 수가 같다');
+  // v502: 접기가 다시 켜져 새 판은 핵심 문제만 센다(옛 판 접기 끔: 18294, 78% (131/167)). 새 판 값은 node로 확인한 실제 값.
+  assert.equal(a.text('#total'),'7289','핵심 문제 수');assert.equal(a.text('#retention'),'79% (127/160)','핵심 문제의 기억률');assert.equal(a.text('#total'),String(a.run('questionCount(data.cards.filter(isPlayable))')));
   assert.ok(local.getItem('chagog-v1')===baseRaw,'옛 글은 그대로 둔다');assert.ok(backend.get('backup','chagog-v1').raw===baseRaw,'backup 저장소에도 그대로 한 부');
   const meta=backend.get('meta','chagog-v1');assert.equal(meta.verified,true);assert.equal(meta.legacy.len,baseRaw.length);
   assert.equal(backend.keysOf('detail','chagog-v1').length,820);assert.ok(a.state().history.every(h=>h.detail===undefined&&h.ex));
@@ -217,7 +229,8 @@ const time=async(label,fn)=>{const t=Date.now(),v=await fn();return [v,Date.now(
   assert.ok(!sameOld(kept.map((c,i)=>i?c:{...c,ease:(c.ease||2.5)+0.1})),'풀이 '+N+'건 대조군: 옛 기록 하나의 값이 달라지면 같다고 하지 않는다');
   assert.ok(local.getItem('chagog-v1')===raw,'옛 글이 그대로다');
   const segChars=Object.values(backend.dump().seg).reduce((n,x)=>n+x.s.length,0),detailChars=backend.size()-segChars-raw.length;
-  const t0=Date.now();const ids=await a.solve(2,{subject:'영어',topic:'Day 2',round:''});const per=(Date.now()-t0)/2;assert.equal(a.state().history.length,N+2);
+  // v502: 푼 문제는 다시 안 나온다 — 풀이 60,000건 상태는 Day 2 핵심 문제를 모두 풀었다(영어 전체에 안 푼 핵심 41개) → 영어 전체 범위에서 안 푼 문제 둘을 푼다.
+  const t0=Date.now();const ids=await a.solve(2,{subject:'영어',topic:'',round:''});const per=(Date.now()-t0)/2;assert.equal(a.state().history.length,N+2);
   a.close();const [b,ms2]=await time('reopen',()=>boot({local,backend}));assert.equal(b.state().history.length,N+2);assert.ok(backend.get('detail',['chagog-v1',ids[1]]));
   assert.equal(b.run('pendingDetails.size'),0);b.close();
   report.push('풀이 '+N+'건(옛 글 '+(raw.length/1e6).toFixed(2)+'M자): 옮기기 '+ms+'ms, 다시 열기 '+ms2+'ms, 답 하나 '+Math.round(per)+'ms(가짜 DOM), 조각 '+(segChars/1e6).toFixed(2)+'M자, 사본 '+(detailChars/1e6).toFixed(2)+'M자');

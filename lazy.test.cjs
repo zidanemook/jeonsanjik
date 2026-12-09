@@ -150,15 +150,18 @@ if(stateFile&&fs.existsSync(stateFile))SAVED=JSON.parse(fs.readFileSync(stateFil
 else{
 const G=boot({lazy:true,now:T0-45*DAY});
 {let k=0;for(const d of [-45,-30,-16,-9,-1]){for(const sc of SCOPES){stepNo=k++;await play(G,sc,d<=-30?3:2,T0+d*DAY+k*1000000%DAY);}
-  if(d===-45)G.run("setLectureOpen('en-day3',true);setLectureOpen('11',true)");
-  if(d===-30){G.run("openScope({subject:'국어',topic:'논리 2장'});setQueueMode('wrong')");G.run("setSubjectGoal('영어',30);saveTarget({name:'지방직 전산9급',cutoff:90,bonus:5})");}
-  if(d===-16){G.run("openScope({subject:'한국사',round:'lecture-12'});setQueueMode('parts')");await G.settle();for(let i=0;i<7;i++){if(answer(G,i%4===0)===null)break;await next(G);}}
-  if(d===-9){G.run("openScope({subject:'한국사',round:'lecture-12'});setQueueMode('default')");for(const id of G.run("data.history.filter(h=>h.mode==='quiz').slice(-25).map(h=>h.id)"))G.run('creditExplanation('+J(id)+')');
+  // v502: 더 풀기(setLectureOpen), 대기열 모드(setQueueMode)는 지웠다 — 옛 설정은 아래에서 저장에 직접 넣는다.
+  if(d===-30){G.run("openScope({subject:'국어',topic:'논리 2장'})");G.run("setSubjectGoal('영어',30);saveTarget({name:'지방직 전산9급',cutoff:90,bonus:5})");}
+  if(d===-16){G.run("openScope({subject:'한국사',round:'lecture-12'})");await G.settle();for(let i=0;i<7;i++){if(answer(G,i%4===0)===null)break;await next(G);}}
+  if(d===-9){G.run("openScope({subject:'한국사',round:'lecture-12'})");for(const id of G.run("data.history.filter(h=>h.mode==='quiz').slice(-25).map(h=>h.id)"))G.run('creditExplanation('+J(id)+')');
    G.run("(()=>{const c=data.cards.find(c=>c.id==='en-day3-001')||data.cards[0];data.noteDraft={cardId:c.id,text:'보기 2번이 헷갈려요',open:true};sendNote(c,{exerciseId:'x',question:'q'},'question','제목');data.memorizeLast='goryeo-kings';saveDraft();})()");}
  }
  G.clock.now=T0-3600000;stepNo=900;await play(G,{subject:'영어',topic:'Day 9'},3,T0-3600000);assert.ok(answer(G,true),'마지막 답');} // 마지막은 채점 화면을 남긴 채(풀던 자리 복원 검사)
-SAVED=[...G.local];if(stateFile)fs.writeFileSync(stateFile,JSON.stringify(SAVED));}
-{const s=JSON.parse(new Map(SAVED).get('chagog-v1'));assert.ok(s.history.length>120&&s.explanationViews?.length>=20&&s.notes?.length===1&&s.openLectures?.length===2&&s.queueModes&&s.partChecks&&s.dailyGoals&&s.targetExam&&s.quizFeedback,'만든 상태에 기록, 설정이 고루 들어 있다: '+s.history.length);
+SAVED=[...G.local];
+// v502: 옛 기기의 저장에 남은 더 풀기, 대기열 모드, 해 둔 것 포함 설정(이제 읽지 않는다)을 직접 넣어 두 방식이 똑같이 무시하는지 본다.
+{const m=new Map(SAVED),s=JSON.parse(m.get('chagog-v1'));Object.assign(s,{openLectures:['en-day3','11'],queueModes:{'국어':'wrong','한국사':'parts'},includeMastered:true});m.set('chagog-v1',JSON.stringify(s));SAVED=[...m];}
+if(stateFile)fs.writeFileSync(stateFile,JSON.stringify(SAVED));}
+{const s=JSON.parse(new Map(SAVED).get('chagog-v1'));assert.ok(s.history.length>120&&s.explanationViews?.length>=20&&s.notes?.length===1&&s.openLectures?.length===2&&s.queueModes&&s.dailyGoals&&s.targetExam&&s.quizFeedback,'만든 상태에 기록, 설정이 고루 들어 있다: '+s.history.length);
  assert.ok(s.cards.every(c=>!c.id.startsWith('en-day')||c.question===undefined),'저장소에는 문제 글을 남기지 않는다');}
 tick('상태 준비');
 const F=boot({lazy:false,saved:SAVED}),L=boot({lazy:true,saved:SAVED});tick('두 방식 시작');
@@ -197,8 +200,9 @@ for(const [i,sc]of TODAY.entries()){stepNo=2000+i;const before=L.net.log.length,
  assert.equal(b.length,a.length,'걸음 수: '+J(sc));for(let k=0;k<a.length;k++){same(b[k],a[k],'풀이 화면이 다르다: '+J(sc)+' 걸음 '+k);steps++;}
  tick('범위 '+J(sc));answered+=a.filter(x=>x.startsWith('A ')).length;assert.ok(a.length>=1&&a[0].length>40,'화면이 그려졌다: '+J(sc));{const bad=a.find(x=>/문제를 불러오는 중|문제를 불러오지 못했|기출 문제를 불러오/.test(x));assert.ok(!bad,'화면에 받는 중 안내가 남지 않는다: '+J(sc)+' '+String(bad).slice(0,300));}
  const got=L.net.log.slice(before).filter(u=>u.startsWith('chunks/')).map(u=>u.replace(/^chunks\/|\.json.*$/g,''));
- if(sc.topic==='Day 3')D(got,['u-en-day3'],'영어 Day 3은 그 단원 조각만');
- if(sc.topic==='컴일 cg04')D(got.sort(),['b-com-u2','u-comq-cg04'],'컴퓨터일반 한 단원은 그 단원 조각 + 기출과 함께 쓰는 상자 조각');
+ // v502: 안 푼 핵심 문제만 나오니 이번에 나오는 문제가 상자(대입)를 쓰는 문제일 수 있다 — 그 단원 조각 + 그 과목 상자 조각만 받는지 본다.
+ if(sc.topic==='Day 3')assert.ok(got.includes('u-en-day3')&&got.every(n=>n==='u-en-day3'||n.startsWith('b-en-')),'영어 Day 3은 그 단원 조각과 영어 상자 조각만: '+got);
+ if(sc.topic==='컴일 cg04')assert.ok(got.includes('u-comq-cg04')&&got.every(n=>n==='u-comq-cg04'||n.startsWith('b-com-')),'컴퓨터일반 한 단원은 그 단원 조각 + 기출과 함께 쓰는 상자 조각: '+got);
  if(sc.round==='79')assert.ok(got.includes('h-79')&&got.every(n=>n==='h-79'||n.startsWith('b-hist-')),'한능검 79회는 그 회 조각과 한국사 상자 조각만: '+got);
  same(L.lean(),F.lean(),'풀고 난 상태(기록, 일정, 설정): '+J(sc));}
 assert.ok(answered>=36,'범위마다 실제로 풀었다(다 푼 범위는 끝 화면만 견준다): '+answered);
@@ -215,7 +219,7 @@ assert.ok(answered>=36,'범위마다 실제로 풀었다(다 푼 범위는 끝 �
   return out;};
  const a=await jumpPlay(F2),b=await jumpPlay(L2);
  assert.equal(b.length,a.length);assert.ok(a.length>=20,'건너뛰며 실제로 풀었다: '+a.length);for(let k=0;k<a.length;k++){same(b[k],a[k],'과목 전체 건너뛰기 걸음 '+k);steps++;}
- assert.ok(a.filter(x=>x.startsWith('Q ')).every(x=>/, \d+\/\d+ \(번호 순서\) :: /.test(x)),'과목 전체도 번호 순서 진행 줄');
+ assert.ok(a.filter(x=>x.startsWith('Q ')).every(x=>/, \d+\/\d+ \(안 푼 문제만, 번호 순서\) :: /.test(x)),'과목 전체도 안 푼 문제만 번호 순서 진행 줄');
  const subjects=new Set(a.filter(x=>x.startsWith('Q ')).map(x=>/:: ([^ ]+) /.exec(x)?.[1]));assert.ok(subjects.size>=3,'번호를 골라 세 과목 이상을 오갔다: '+[...subjects]);
  const got=new Set(L2.net.log.filter(u=>u.startsWith('chunks/')).map(u=>u.replace(/^chunks\/|\.json.*$/g,'')));assert.ok(got.size>=5,'건너뛰며 새 조각을 받아 가며 풀었다: '+[...got]);
  same(L2.lean(),F2.lean(),'과목 전체에서 건너뛰며 푼 뒤의 상태');globalThis.__mixed={subjects:[...subjects],chunks:got.size,steps:a.length};}

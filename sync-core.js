@@ -17,14 +17,14 @@
   next.cards=next.cards.map(card=>{
    const events=byCard.get(card.id);if(!events?.length)return card;
    const days=new Map();for(const row of events){if(!days.has(row.date))days.set(row.date,[]);days.get(row.date).push(row);}
-   let progress={ease:2.5,interval:0,streak:0},priorDay=false,retryAt;
+   let progress={ease:2.5,interval:0,streak:0},priorDay=false;
    for(const [date,attempts]of days){
     // v139: 모든 풀이를 차례대로 같은 규칙(ReviewSchedule.step)에 넣는다. due 전 정답은 무변화라 같은 날 여러 번 풀어도 부풀지 않는다.
     for(const r of attempts)progress=schedule.schedule(progress,r.result,date);
-    const last=attempts.at(-1);retryAt=last.result==='wrong'?new Date(Date.parse(last.at)+300000).toISOString():undefined;
+    // v502: 틀린 문제 5분 재시도(retryAt)는 출제 알고리즘과 함께 지웠다.
     attempts.forEach((r,i)=>derived.set(r.id,{...r,recall:r.result==='correct'?'remember':'none',delayedFirst:r.mode==='quiz'&&priorDay&&i===0,kind:i?'relearning':'review'}));priorDay=true;
    }
-   const updated={...card,...progress};delete updated.pendingAttempt;delete updated.retryAt;if(retryAt)updated.retryAt=retryAt;return updated;
+   const updated={...card,...progress};delete updated.pendingAttempt;delete updated.retryAt;return updated;
   });
   // v248: 기기의 줄을 id로 한 번만 찾는다(줄마다 find를 돌리면 풀이 수의 제곱으로 느려진다). 같은 id가 둘이면 앞의 것(find와 같다).
   const local=new Map();for(const h of state.history)if(!local.has(h.id))local.set(h.id,h);
