@@ -1,1 +1,1 @@
-globalThis.APP_BUILD='chagog-v502-unsolved-core-only';
+globalThis.APP_BUILD='chagog-v503-sec-review-hooks';

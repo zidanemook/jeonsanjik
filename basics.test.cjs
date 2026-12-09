@@ -46,7 +46,9 @@ for(const [id,total,questions]of WHY_KO456){const terms=B.box(id).terms;
   for(const [pid,gs]of Object.entries(box.summaries)){parts++;assert.ok(gs.length>=1,pid+' 소제목');
    for(const g of gs){assert.ok(typeof g.h==='string'&&g.h.trim(),pid+' 소제목 글');assert.ok(!!g.lines!==!!g.table,pid+' 줄 또는 표');
     if(g.lines)assert.ok(g.lines.length&&g.lines.every(t=>typeof t==='string'&&t.trim()),pid+' 줄');
-    if(g.table)assert.ok(g.table.rows.length&&g.table.rows.every(r=>r.length===g.table.head.length),pid+' 표 칸 수');}
+    if(g.table)assert.ok(g.table.rows.length&&g.table.rows.every(r=>r.length===g.table.head.length),pid+' 표 칸 수');
+    // v503 고리: 줄(표 행)과 같은 길이, 빈 글이면 고리 없음, 35자 이내.
+    if(g.hooks){assert.equal(g.hooks.length,(g.lines||g.table.rows).length,pid+' 고리 길이');for(const h of g.hooks){assert.equal(typeof h,'string',pid+' 고리 글');assert.ok(h.length<=35,pid+' 고리 35자: '+h);}}}
    assert.ok(!/[\u00b7\u2027\u30fb\u318d]/.test(JSON.stringify(gs)),pid+' 가운뎃점 없음');}}
  assert.equal(parts,201,'정보보호론 요약 파트 수');}
 // 초보자 설명은 기존 줄 id를 대체하지 않는 별도 데이터다.

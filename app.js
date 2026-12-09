@@ -1520,8 +1520,12 @@ function conceptLesson(lesson,open=true){
 function conceptSummary(title,groups){
  const d=elem('details',undefined,'lesson basics b-summary');d.open=true;d.append(elem('summary','요약: '+title));
  for(const g of groups){d.append(elem('h4',g.h,'b-h'));
-  if(g.lines){const ul=elem('ul',undefined,'b-sum-list');for(const t of g.lines)ul.append(basicsLines(t,'b-sum-line'+(/^✗/.test(t)?' b-sum-trap':''),'li'));d.append(ul);}
-  if(g.table)d.append(basicsHistTable({head:g.table.head,rows:g.table.rows}));}
+  // 고리(v503, 사용자 2026-12-09 "연결고리(암기, 말장난, 연상) 추가"): g.hooks는 lines 또는 table.rows와 같은 길이, 빈 칸('')은 고리 없음. 외울 것 고리와 같은 모양.
+  const hk=i=>Array.isArray(g.hooks)&&typeof g.hooks[i]==='string'&&g.hooks[i].trim()?g.hooks[i]:'';
+  if(g.lines){const ul=elem('ul',undefined,'b-sum-list');g.lines.forEach((t,i)=>{const li=basicsLines(t,'b-sum-line'+(/^✗/.test(t)?' b-sum-trap':''),'li');if(hk(i))li.append(elem('small','고리: '+hk(i),'b-must-hook b-sum-hook'));ul.append(li);});d.append(ul);}
+  if(g.table){d.append(basicsHistTable({head:g.table.head,rows:g.table.rows}));
+   const hs=g.table.rows.map((r,i)=>[r[0],hk(i)]).filter(x=>x[1]);
+   if(hs.length){const ul=elem('ul',undefined,'b-sum-list b-sum-hooks');for(const [k,h]of hs){const li=elem('li',undefined,'b-sum-line');li.append(...basicsInline(k));li.append(elem('small','고리: '+h,'b-must-hook b-sum-hook'));ul.append(li);}d.append(ul);}}}
  return d;
 }
 function renderConceptPart(x,body){
