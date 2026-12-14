@@ -1,4 +1,4 @@
-const historyVm=(source,...args)=>vm.runInContext(source.replace("const HIDDEN_SUBJECTS=new Set(['한국사']);","const HIDDEN_SUBJECTS=new Set();"),...args);
+const historyVm=(source,...args)=>vm.runInContext(source.replace("const HIDDEN_SUBJECTS=new Set(['한국사']);","const HIDDEN_SUBJECTS=new Set();").replace("const PARTS_STATUS=false;","const PARTS_STATUS=true;"),...args);
 // History regression coverage runs with HIDDEN_SUBJECTS empty; default hiding is checked in hide-history.test.cjs.
 // 자체 제작 내용을 필요할 때 받기(v247) 검사. 설계: research/lazy-load-20261008/DESIGN.md
 //  0) 만든 파일(content-index.js, chunks/, chunk-manifest.json)이 원본과 맞는가(낡았으면 실패 — 통합 뒤 node build-chunks.cjs를 잊은 경우).

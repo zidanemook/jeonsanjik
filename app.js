@@ -33,6 +33,8 @@ const CARD_CONTENT=['subject','question','answer','explanation','source','verifi
 const Content=globalThis.StudyContent;
 // Empty this set to show all subjects again. Saved content and progress stay intact.
 const HIDDEN_SUBJECTS=new Set(['한국사']);
+// 파트별 상태 화면(v145)은 껐다(2026-12-14 사용자 요청). true로 바꾸면 과목 화면 단추와 화면이 다시 나온다. 기록과 판정 규칙은 그대로다.
+const PARTS_STATUS=false;
 const subjectVisible=s=>!HIDDEN_SUBJECTS.has(s);
 function visibleRecords(rows=data.history){if(!HIDDEN_SUBJECTS.size)return rows;const hidden=new Set(data.cards.filter(c=>!subjectVisible(c.subject)).map(c=>c.id));return rows.filter(r=>!hidden.has(r.cardId));}
 function visibleViews(){if(!HIDDEN_SUBJECTS.size)return data.explanationViews||[];const byId=new Map(data.cards.map(c=>[c.id,c.subject])),hidden=new Set(data.history.filter(r=>!subjectVisible(byId.get(r.cardId))).map(r=>r.id));return (data.explanationViews||[]).filter(v=>!hidden.has(v.id));}
@@ -803,6 +805,7 @@ function render(){if(updater&&updater.safePoint())return;contentWait=false;
  // Old links, browser back, update restore and remote sessions may point at a hidden subject.
  const memoSubject=viewSubject.startsWith('과목:')?viewSubject.slice(3):MEMORIZE.sets.find(x=>x.id===viewSubject)?.subject;
  if(!subjectVisible(viewSubject)||(view==='memorize'&&!subjectVisible(memoSubject))){view='home';viewSubject='';}
+ if(view==='parts'&&!PARTS_STATUS)view='subject'; // 남아 있던 방문 기록이나 새로고침 복원으로 들어와도 과목 화면으로
  if(view==='quiz'&&!subjectVisible(scopeOf().subject)){view='subject';viewSubject=subjectsList()[0]||'';}
 
  syncMemorizeShown();
@@ -813,7 +816,7 @@ function render(){if(updater&&updater.safePoint())return;contentWait=false;
 const VIEWS=['home','subject','range','quiz','progress','memorize','parts','basics','concepts'];
 let view='home',viewSubject='';
 function go(name,subject=viewSubject,replace=false){closeBadgeInfo();view=name;viewSubject=subject;const depth=(history.state?.depth||0)+(replace?0:1);try{history[replace?'replaceState':'pushState']({view:name,subject,depth,...(name==='basics'?{part:basicsPart,from:basicsFrom}:{})},'');}catch{}notify('');render();window.scrollTo(0,0);}
-function upView(){return view==='basics'?(basicsFrom==='concepts'?'concepts':'parts'):view==='quiz'||view==='range'||view==='parts'||view==='concepts'?'subject':'home';}
+function upView(){return view==='basics'?(basicsFrom==='concepts'||!PARTS_STATUS?'concepts':'parts'):view==='quiz'||view==='range'||view==='parts'||view==='concepts'?'subject':'home';}
 // v435 '↑ 상위'(11/7 사용자 "뒤로 버튼 옆에 상위버튼 추가"): 지나온 길(history)과 상관없이 바로 위 화면으로.
 function goUp(){go(upView(),view==='quiz'?scopeOf().subject:viewSubject,true);}
 function goBack(){if(history.state?.depth>0){history.back();return;}goUp();}
@@ -1011,8 +1014,8 @@ function renderSubject(){
  // 파트별 상태(v145): 파트가 있는 과목만.
  // 기초 개념 공부(v380): 켠 과목만. 읽음 수와 이어 읽을 파트.
  {const xs=conceptItems(s),b=$('#openConcepts');b.hidden=!xs.length;if(xs.length){const n=xs.filter(x=>conceptRead(x.id)).length;$('#conceptsHint').textContent='파트 목록, 읽음 '+n+'/'+xs.length;}}
- const units=PARTS.unitsFor(s),partsBtn=$('#openParts');partsBtn.hidden=!units.length;
- if(units.length){const byId=new Map(cards.map(c=>[c.id,c])),weak=units.reduce((n,u)=>n+u.parts.filter(p=>partStats(p,byId).weak).length,0);$('#partsHint').textContent=units.length+'개 단원, '+units.reduce((n,u)=>n+u.parts.length,0)+'파트: 외움, 복습 판정, 안 푼 문제'+(weak?' (약한 파트 '+weak+'개)':'');}
+ const units=PARTS.unitsFor(s),partsBtn=$('#openParts');partsBtn.hidden=!PARTS_STATUS||!units.length;
+ if(!partsBtn.hidden){const byId=new Map(cards.map(c=>[c.id,c])),weak=units.reduce((n,u)=>n+u.parts.filter(p=>partStats(p,byId).weak).length,0);$('#partsHint').textContent=units.length+'개 단원, '+units.reduce((n,u)=>n+u.parts.length,0)+'파트: 외움, 복습 판정, 안 푼 문제'+(weak?' (약한 파트 '+weak+'개)':'');}
  const to=resumeTarget(s),last=to.scope,open=last&&sameScope(scopeOf(),last)&&(data.activePractice||data.quizFeedback);
  $('#resumeHint').textContent=to.basics?'기초 개념: '+to.basics.unit.short+': '+to.basics.title+' (이어 읽기)':last?scopeLabel(last)+(open?' (풀던 문제부터)':' (이어서 풀기)'):s+' 전체의 첫 문제부터 시작해요';
 }

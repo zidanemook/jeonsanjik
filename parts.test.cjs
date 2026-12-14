@@ -4,7 +4,7 @@
 // 3) 앱을 가짜 DOM 위에서 돌려 19강을 번호 순서로(v386: 파트별 점검 모드는 화면에서 사라짐), 파트 고르기, 새로고침 뒤 이어짐
 // 4) 파트별 상태 화면의 수(문제, 외움, 복습 판정, 안 푼 문제 / 한국사 기출 첫 풀이)가 기록과 같다. 4-3) 복습 판정(v184): 하루 이상 지나 다시 푼 풀이만.
 'use strict';
-const historyVm=(source,...args)=>vm.runInContext(source.replace("const HIDDEN_SUBJECTS=new Set(['한국사']);","const HIDDEN_SUBJECTS=new Set();"),...args);
+const historyVm=(source,...args)=>vm.runInContext(source.replace("const HIDDEN_SUBJECTS=new Set(['한국사']);","const HIDDEN_SUBJECTS=new Set();").replace("const PARTS_STATUS=false;","const PARTS_STATUS=true;"),...args);
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const PartCheck=require('./part-check.js');
 

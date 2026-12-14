@@ -4,7 +4,7 @@
 // 2) 앱(가짜 DOM): v502(2026-12-09 사용자 "핵심문제만 나오게")부터 핵심 밖 문제는 늘 접고 펴는 길(더 풀기)이 없다. 강 범위, 파트, 과목 전체, 수, 뱃지 묶음 모두 핵심만,
 //    더 풀기 단추와 줄은 없다. 푼 문제는 다시 안 나오고, 핵심 20을 다 풀면 '이 범위 문제를 모두 풀었어요'. 옛 더 풀기 설정은 저장에 남아도 수를 바꾸지 않는다.
 'use strict';
-const historyVm=(source,...args)=>vm.runInContext(source.replace("const HIDDEN_SUBJECTS=new Set(['한국사']);","const HIDDEN_SUBJECTS=new Set();"),...args);
+const historyVm=(source,...args)=>vm.runInContext(source.replace("const HIDDEN_SUBJECTS=new Set(['한국사']);","const HIDDEN_SUBJECTS=new Set();").replace("const PARTS_STATUS=false;","const PARTS_STATUS=true;"),...args);
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 function el(tag='div'){
  const node={tag,children:[],attrs:{},dataset:{},classes:new Set(),_text:'',hidden:false,disabled:false,open:false,checked:false,

@@ -56,7 +56,10 @@ for(const s of four){
  assert.ok(nodes.get('#rangeList').all.some(n=>n.tag==='button'),'ranges remain: '+s);
  run('go("concepts",'+JSON.stringify(s)+')');noHistory('#conceptsBody');
  assert.ok(nodes.get('#conceptsBody').all.some(n=>n.tag==='button'),'concepts remain: '+s);
- run('go("parts",'+JSON.stringify(s)+')');noHistory('#partsBody');
+ // 파트별 상태는 꺼져 있다(2026-12-14): 단추 숨김, 남은 방문 기록으로 들어와도 과목 화면, 기초 개념의 상위는 개념 목록.
+ run('go("subject",'+JSON.stringify(s)+')');assert.equal(nodes.get('#openParts').hidden,true,'파트별 상태 단추 숨김: '+s);assert.equal(text('#partsHint'),'');
+ run('go("parts",'+JSON.stringify(s)+')');assert.equal(run('view'),'subject');assert.equal(run('viewSubject'),s);assert.equal(nodes.get('#partsView').hidden,true);assert.equal(text('#partsBody'),'');
+ for(const from of ['parts','quiz','concepts']){run('basicsPart=conceptItems('+JSON.stringify(s)+')[0].id;basicsFrom='+JSON.stringify(from)+';go("basics",'+JSON.stringify(s)+')');assert.equal(run('upView()'),'concepts','기초 개념의 상위: '+s+' '+from);}
 }
 assert.equal(run("conceptUnits('한국사').length"),0);
 run("go('memorize','')");noHistory('#memorizeBody');

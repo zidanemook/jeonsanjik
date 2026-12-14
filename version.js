@@ -1,1 +1,1 @@
-globalThis.APP_BUILD='chagog-v504-com-review-hooks';
+globalThis.APP_BUILD='chagog-v505-no-parts-status';
