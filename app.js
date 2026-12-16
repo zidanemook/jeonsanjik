@@ -1836,34 +1836,99 @@ function firstLab(id){
  slider.oninput();root.append(value,slider,result);
  return root;
 }
-function firstLesson(unit){
+// 부분별 강의는 현재 파트에 배정된 도입과 예문만 쓴다. 도입이 없거나 따로 예시가 필요한 곳은 직접 구성한다.
+const PART_STARTS={
+ 'sq07-5':['한 번 로그인하면 결재도 마음대로 할 수 있을까?',
+  '출근해서 메일에 로그인했다. 전자결재를 열어도 다시 로그인하라는 화면이 뜨지 않는다. **SSO(통합 인증)**는 같은 인증 결과를 여러 서비스가 받아들이게 한다.',
+  '그런데 결재 버튼은 팀장에게만 보인다. 신원은 확인했어도 **권한**은 사람마다 다르다. 접근 권한을 관리하는 EAM과 계정의 생성부터 삭제까지 관리하는 IAM을 구분한다.',
+  '가입 도중 사진에서 신호등을 고르는 검사가 나왔다. **CAPTCHA**는 사람이 조작하는지 판단하는 시험이다. 그 사람이 팀장인지는 알 수 없다.',
+  '한 번 로그인은 SSO, 한 번만 쓰는 비밀번호는 OTP, 사람과 자동 프로그램의 구분은 CAPTCHA다.'],
+ 'sq06-2':['서명한 문서는 누구나 읽을 수 있을까?','서명자는 원문과 함께 서명 값을 보낸다. 수신자는 서명자의 공개키로 검증한다.','원문이 바뀌면 검증에 실패한다. 무결성 확인과 서명자 인증, 부인방지에 도움이 된다.','서명만 붙인 원문은 그대로 읽을 수 있다. 기밀성까지 원하면 별도로 암호화한다.'],
+ 'cq01-1':['두 수를 더하면 장치들이 무슨 일을 할까?','키보드로 수를 입력해 메모리에 담는다.','제어장치가 명령을 해석하고 연산장치가 두 수를 더한다.','결과는 메모리에 저장하거나 모니터로 출력한다.'],
+ 'cq01-2':['기기를 켜자마자 실행되는 코드는 어디 있을까?','손으로 만지는 기판과 칩은 하드웨어다.','칩에 저장돼 기기를 초기화하는 제어 프로그램은 펌웨어다.','펌웨어도 소프트웨어다. 저장된 프로그램과 저장하는 물리 장치를 구분한다.'],
+ 'cq01-3':['문서를 저장할 때 누가 디스크를 관리할까?','사용자가 글을 쓰는 문서 편집기는 응용 소프트웨어다.','편집기가 저장을 요청하면 운영체제가 파일과 장치를 관리한다.','다른 프로그램이 일할 환경을 제공하는 운영체제는 시스템 소프트웨어다.'],
+ 'cq01-4':['계산 도구의 역사를 무엇으로 구분할까?','파스칼의 계산기는 톱니바퀴로 덧셈과 뺄셈을 처리했다.','배비지의 해석기관 설계에는 계산과 기억을 맡는 부분이 따로 있었다.','전자식 컴퓨터에서는 전자 소자가 계산을 담당한다. 설계와 실제 완성 여부도 구분한다.'],
+ 'cq01-5':['컴퓨터 세대를 가르는 부품은?','초기 진공관은 크고 열이 많이 났다. 다음 세대에서 트랜지스터를 썼다.','여러 부품을 한 칩에 모은 집적회로가 등장했다.','대표 소자는 1세대 진공관, 2세대 트랜지스터, 3세대 집적회로, 4세대 고밀도 집적회로 순이다.'],
+ 'cq01-6':['같은 장치가 두 종류에 동시에 속할 수 있을까?','연속량을 다루는지 이산적인 값을 다루는지로 아날로그와 디지털을 나눈다.','용도를 기준으로는 범용과 전용을 나눈다.','여러 프로그램을 실행하는 일반 PC는 디지털이면서 범용이다.'],
+ 'cq01-7':['비트 네 개로 몇 가지를 표현할까?','한 비트의 선택은 0과 1 두 가지다.','네 비트는 2⁴ = 16가지다. 이 네 비트를 니블이라고 한다.','두 니블은 8비트, 즉 한 바이트다. 값은 256가지다.'],
+ 'cq01-8':['2 MiB를 KiB로 바꾸면 왜 곱할까?','작은 상자로 바꿔 담으면 같은 양이라도 상자 수가 늘어난다.','1 MiB는 1,024 KiB이므로 2 MiB는 2,048 KiB다.','반대로 큰 단위로 갈 때는 나눈다. 십진 접두어 MB와 이진 접두어 MiB를 구분한다.'],
+ 'cq01-9':['표준 BCD 문자 코드는 어떻게 64가지를 만들까?','표준 BCD 문자 코드의 정보 비트는 구역 2비트와 숫자 4비트다.','구역 4가지와 숫자 부분 16가지의 조합은 최대 64가지다.','십진 한 자리를 4비트로 나타내는 BCD 숫자 표현과 구분한다.'],
+ 'cq01-10':['ASCII에서 8비트를 전송해도 문자가 128가지인 이유는?','기본 ASCII 문자 번호는 7비트이므로 2⁷ = 128가지다.','패리티 비트 하나를 더하는 예에서는 8비트를 보낸다.','덧붙인 비트는 오류 검출용이다. 문자 번호 범위를 늘리지 않는다.'],
+ 'cq01-11':['문자 코드가 한 비트 길어지면 어떻게 될까?','첫 비트를 0으로 둔 경우와 1로 둔 경우가 각각 생긴다.','6비트는 최대 64가지, 7비트는 128가지, 8비트는 256가지다.','표준 BCD 문자 코드, 기본 ASCII, EBCDIC 순으로 정보 비트가 하나씩 늘어난다.'],
+ 'cq01-12':['터치스크린은 입력일까 출력일까?','화면에 메뉴를 보여 줄 때는 출력이다.','손가락이 닿은 위치를 읽을 때는 입력이다.','하나의 장치가 두 역할을 할 수 있다. 자료가 컴퓨터 기준 어느 쪽으로 흐르는지 본다.'],
+ 'cq01-13':['작성한 명령을 CPU가 바로 실행할 수 있을까?','CPU가 직접 해석하는 것은 기계어다.','어셈블러는 어셈블리어의 기호 명령을 기계어로 옮긴다.','고급 언어의 구현에는 컴파일과 인터프리트 방식을 함께 쓰기도 한다.'],
+ 'cq01-14':['전원을 켠 뒤 문서 편집기가 뜨기까지','펌웨어가 하드웨어를 초기화하고 부팅을 시작한다.','부트로더가 운영체제 커널을 메모리에 올려 실행한다.','운영체제가 문서 편집기를 실행하고 필요한 메모리와 입출력을 관리한다.'],
+ 'cq08-7':['실행 흐름 두 개는 무엇을 따로 기억할까?','한 스레드는 그림을 그리고 다른 스레드는 파일을 읽는다. 두 스레드는 같은 프로세스의 힙을 공유한다.','각자 멈춘 위치가 다르므로 프로그램 카운터, 레지스터와 스택은 따로 필요하다.','스레드 제어 블록(TCB)은 다시 실행할 때 필요한 상태 정보를 관리한다.'],
+ 'cq21-8':['학생 20명과 속성 3개 중 무엇이 차수일까?','학생 한 명을 한 행에 적는다. 이 한 행이 튜플이다.','학번, 이름, 학과는 열 세 개다. 속성 수인 차수는 3이다.','튜플 수인 카디널리티는 20이다. 행을 정렬해도 두 수 모두 그대로다.']
+};
+const PART_LABS={'sq03-7':'is03','sq04-5':'is04','sq05-6':'is05','cq02-9':'cg02','cq06-14':'cg06','cq09-8':'cg09','cq09-13':'cg09','cq10-10':'cg10'};
+const PART_RECALL={
+ 'sq04-1':['키 분배 센터가 있으면 왜 각자 보관할 키가 줄어들까?','각 사용자는 센터와 장기 비밀키를 공유한다. 모든 상대와 미리 하나씩 키를 나눌 필요 없이 센터를 통해 통신용 세션 키를 얻는다.'],
+ 'sq13-4':['상급자라고 속여 자료를 요구하는 상황에서 주로 노리는 것은?','사람의 신뢰와 권위에 따르려는 심리다. 사회공학을 가르는 단서다.'],
+ 'sq18-7':['암호모듈을 검증하면 그 모듈이 들어간 제품 전체도 인증된 걸까?','아니다. 검증한 모듈의 범위와 제품 평가의 범위를 따로 확인해야 한다.'],
+ 'sq20-16':['개인정보 영향평가와 유출 통지 중 위험을 미리 살피는 쪽은?','영향평가다. 유출 통지는 유출 사실을 알게 된 뒤의 대응이다.'],
+ 'cq01-2':['메모리 칩과 그 안의 펌웨어 중 물리 장치는?','칩이다. 펌웨어는 기기를 제어하는 프로그램이다.'],
+ 'cq01-3':['운영체제와 문서 편집기 중 시스템 소프트웨어는?','운영체제다. 편집기는 사용자 작업을 수행하는 응용 소프트웨어다.'],
+ 'cq01-11':['정보 비트가 6개에서 8개로 늘면 조합은 몇 배일까?','64가지에서 256가지로 네 배가 된다.'],
+ 'cq01-12':['터치스크린에 그림을 표시할 때와 손가락 좌표를 받을 때의 역할은?','그림 표시는 출력, 좌표 수신은 입력이다.'],
+ 'cq01-14':['응용 프로그램을 실행할 때 메모리를 관리하는 것은?','운영체제다. 펌웨어는 부팅 초기에 하드웨어를 초기화한다.']
+};
+function partStart(x,box,own){
+ const ids=new Set(own),custom=PART_STARTS[x.id];
+ const intro=box.terms.find(t=>ids.has(t.id)&&t.word.startsWith('처음부터 읽기'));
+ if(!custom&&!intro)return null;
+ const [title,...lines]=custom||[intro.word.replace(/^처음부터 읽기[: ]*/,''),
+  ...intro.mean.split('\n'),...(intro.rows||[]),intro.ex&&intro.ex!=='—'?'예시 — '+intro.ex:''];
+ const steps=lines.filter(s=>s&&s.trim()).map(s=>s.replace(/^[①-⑳]\s*/,''));
+ const example=box.examples.find(e=>ids.has(e.id)&&!e.ok)||box.examples.find(e=>ids.has(e.id));
+ const card=elem('details',undefined,'first-lesson part-start');
+ card.dataset.part=x.id;card.open=true;
+ card.append(basicsLines('첫 강의 — '+title,undefined,'summary'));
+ const after=elem('div'),lab=firstLab(PART_LABS[x.id]);
+ if(lab)after.append(lab);
+ const question=box.terms.find(t=>ids.has(t.id)&&t.word.includes('?'));
+ const recall=PART_RECALL[x.id]||(question&&[question.word.replace(/^궁금한 점:\s*/,''),question.mean]);
+ if(example||recall){
+  const check=elem('details',undefined,'first-check');
+  const prompt=example?'맞을까, 틀릴까? '+example.text:'스스로 풀기 — '+recall[0];
+  const answer=example?(example.ok?'맞아요. ':'틀려요. ')+example.why:recall[1];
+  check.append(basicsLines(prompt,undefined,'summary'),basicsLines(answer,'b-mean'));
+  after.append(check);
+ }
+ lessonSteps(card,steps,after);
+ return card;
+}
+function lessonSteps(card,steps,after){
+ const list=elem('ol'),controls=elem('div',undefined,'first-controls');
+ list.setAttribute('aria-live','polite');
+ let count=0;
+ const back=btn('이전',()=>draw(count-1)),more=btn('다음 단계',()=>draw(count+1),'primary');
+ const all=btn('한 번에 보기',()=>draw(steps.length));
+ controls.append(back,more,all);
+ function draw(n){
+  count=Math.min(steps.length,Math.max(1,n));
+  list.replaceChildren(...steps.slice(0,count).map(t=>basicsLines(t,undefined,'li')));
+  back.disabled=count===1;more.disabled=all.disabled=count===steps.length;
+  more.textContent=more.disabled?'완료 '+count+'/'+count:'다음 단계 '+count+'/'+steps.length;
+  after.hidden=!more.disabled;
+ }
+ card.append(list);if(steps.length>1)card.append(controls);card.append(after);draw(1);
+}
+function firstLesson(unit,insidePart=false){
  const box=conceptUnitMap(unit.id)?.box;
  const lesson=box&&globalThis.FIRST_LESSONS?.[box.slice(4)];
  if(!lesson)return null;
  const [title,why,steps,memory,trap,prompt,answer]=lesson;
  const wrap=elem('details',undefined,'first-lesson');
- wrap.append(elem('summary','첫 강의 — '+title));
+ wrap.append(elem('summary',(insidePart?'단원 강의와 기출 — ':'첫 강의 — ')+title));
  wrap.ontoggle=()=>{
   if(!wrap.open||wrap.childElementCount>1)return;
-  const list=elem('ol'),controls=elem('div',undefined,'first-controls');
-  list.setAttribute('aria-live','polite');
-  let count=0;
-  const back=btn('이전',()=>draw(count-1)),more=btn('다음 단계',()=>draw(count+1),'primary');
-  const all=btn('한 번에 보기',()=>draw(steps.length));
-  controls.append(back,more,all);
   const rest=elem('div');
   const lab=firstLab(box.slice(4));if(lab)rest.append(lab);
-  function draw(n){
-   count=Math.min(steps.length,Math.max(1,n));
-   list.replaceChildren(...steps.slice(0,count).map(t=>elem('li',t)));
-   back.disabled=count===1;more.disabled=all.disabled=count===steps.length;
-   more.textContent=more.disabled?'완료 '+count+'/'+count:'다음 단계 '+count+'/'+steps.length;
-   rest.hidden=!more.disabled;
-  }
   const check=elem('details',undefined,'first-check');
   check.append(elem('summary','스스로 풀기 — '+prompt),elem('p',answer));
   rest.append(elem('strong','기억할 기준'),elem('p',memory),elem('strong','헷갈리는 부분'),elem('p',trap),check,firstLessonPapers(box));
-  wrap.append(elem('p',why),list,controls,rest);draw(1);
+  wrap.append(elem('p',why));lessonSteps(wrap,steps,rest);
  };
  return wrap;
 }
@@ -1960,19 +2025,21 @@ function renderConceptPart(x,body){
  body.append(conceptListBtn(u));
  body.append(elem('p',u.short+' — '+(inUnit.findIndex(y=>y.id===x.id)+1)+'/'+inUnit.length+(conceptRead(x.id)?', 읽음':''),'status'));
  if(u.subject==='정보보호론')body.append(gichulNote());
- // 요약(v501, 사용자 2026-12-08 "너무 상세하고마… 기초개념 블록을 요약으로 바꾸자. 기출에 나오는거 위주로"): 상자 칸 summaries[파트 id 또는 'rest:<단원>']가 있으면
- // 그 요약을 맨 위에 펼치고, 외울 것, 이 장 들어가기, 차근차근 설명, 기존 줄은 모두 닫아 '자세한 설명'으로 둔다(지우지 않음: 대입과 해설 화면은 그대로 기존 줄을 쓴다).
- const sum=box.summaries?.[x.id];
- {const first=inUnit[0]?.id===x.id,mb=mustBlock(box,{open:first&&!sum,again:!first});if(mb)body.append(mb);}
- if(sum)body.append(conceptSummary(x.title,sum));
- if(x.part&&u.parts[0]===x.part&&m.intro?.length){const s=conceptSection('이 장 들어가기',box,new Set(m.intro),'concept-intro');s.d.open=!sum;body.append(s.d);}
  const own=x.part?m.parts?.[x.id]?.own||[]:m.rest||[],also=x.part?m.parts?.[x.id]?.also||[]:[];
- const lesson=box.lessons?.[x.id];if(lesson)body.append(conceptLesson(lesson,!sum));
- const main=conceptSection(sum?'자세한 설명: '+x.title:lesson?'요약 정리: '+x.title:x.title,box,new Set(own));main.d.open=!lesson&&!sum;main.d.dataset.rule=m.box;
+ // 이어 읽기, 문제 해설에서 돌아오기, 다음 개념으로 진입 모두 같은 파트 강의와 정규 풀이를 쓴다.
+ const start=x.part&&partStart(x,box,own),unitLesson=firstLesson(u,true);
+ if(start)body.append(start,conceptSolveButton(x));
+ if(unitLesson)body.append(unitLesson);
+ const sum=box.summaries?.[x.id];
+ {const first=inUnit[0]?.id===x.id,mb=mustBlock(box,{open:first&&!sum&&!start,again:!first});if(mb)body.append(mb);}
+ if(sum){const summary=conceptSummary(x.title,sum);summary.open=!start;body.append(summary);}
+ if(x.part&&u.parts[0]===x.part&&m.intro?.length){const s=conceptSection('이 장 들어가기',box,new Set(m.intro),'concept-intro');s.d.open=!sum&&!start;body.append(s.d);}
+ const lesson=box.lessons?.[x.id];if(lesson)body.append(conceptLesson(lesson,!sum&&!start));
+ const main=conceptSection(sum?'자세한 설명: '+x.title:lesson?'요약 정리: '+x.title:x.title,box,new Set(own));main.d.open=!lesson&&!sum&&!start;main.d.dataset.rule=m.box;
  if(!main.n)main.d.append(elem('p','이 파트만의 새 개념은 없어요. 아래 앞 파트에서 본 개념을 다시 확인해요.','status'));
  globalThis.StudyPrivateBook?.mount(main.d,m.box);body.append(main.d);
  if(also.length){const s=conceptSection('앞 파트에서 본 개념 '+also.length+'줄 다시 보기',box,new Set(also),'b-more concept-also');body.append(s.d);}
- conceptNav(x,body);
+ conceptNav(x,body,!!start);
 }
 // 파트 화면 위: 목록(기록을 쌓지 않고 목록으로 바꾼다).
 function gichulNote(){return elem('p','노란 줄은 9급 기출에 나온 내용이에요. 숫자는 나온 문제 수.','b-gichul-note');}
@@ -1993,14 +2060,17 @@ function mustBlock(box,{open=false,hit='',again=false}={}){
 function conceptListBtn(u){return btn('목록',()=>go('concepts',u.subject,true),'secondary concept-list');}
 // 파트 화면 아래: 이전 / 읽음(누를 때마다 켜고 끔, 화면 그대로) / 다음(읽음 표시 없이 넘김, 마지막이면 목록으로) / 이 파트 문제 풀기.
 // 넘기기는 기록을 쌓지 않는다(뒤로 가면 과목 화면이나 목록). 넘긴 파트는 이어 읽기 자리로 적는다(v391 사용자: "읽은 버튼과 다음 넘어가는 버튼으로").
-function conceptNav(x,body){
+function conceptSolveButton(x){
+ return btn('이 파트 문제 풀기',()=>openScope({subject:x.unit.subject,topic:'',round:'part-'+x.id},false,x.id),'basics-solve');
+}
+function conceptNav(x,body,solveAbove=false){
  const u=x.unit,xs=conceptItems(u.subject),i=xs.findIndex(y=>y.id===x.id),nav=elem('div',undefined,'concept-nav'),prev=xs[i-1],next=xs[i+1],done=conceptRead(x.id);
  const to=y=>{conceptVisit(y.id);basicsPart=y.id;go('basics',u.subject,true);};
  if(prev)nav.append(btn('← 이전: '+prev.title,()=>to(prev),'secondary concept-prev'));
  nav.append(btn(done?'읽음 ✓':'읽음',()=>{conceptMark(x.id,!conceptRead(x.id));render();},'secondary concept-read'+(done?' is-read':'')));
  nav.append(next?btn('다음: '+next.title+' →',()=>to(next),'primary concept-go'):btn('목록으로',()=>go('concepts',u.subject,true),'primary concept-go'));
  body.append(nav);
- if(x.part)body.append(btn('이 파트 문제 풀기',()=>openScope({subject:u.subject,topic:'',round:'part-'+x.id},false,x.id),'basics-solve'));
+ if(x.part&&!solveAbove)body.append(conceptSolveButton(x));
 }
 // 파트 하나의 기초 개념만 모은 화면(시험 직전 외우기용). 뒤로 가면 파트별 상태로 돌아가고, 아래에서 그 파트를 바로 풀 수 있다.
 let basicsPart='',basicsFrom='parts';

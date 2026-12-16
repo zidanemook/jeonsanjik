@@ -730,6 +730,8 @@ body:not([data-view="home"]) .sync-line { display:none; }
 }
 .first-lesson summary { cursor:pointer; font-weight:700; color:var(--ink-neutral-d4e5ff); }
 .first-lesson ol { padding-left:1.6em; }
+.part-start + .basics-solve { display:block; width:100%; margin:12px 0 18px; min-height:48px; }
+.part-start li { white-space:pre-wrap; }
 .first-lesson li { padding:5px 0; }
 .first-lesson li:last-child { color:var(--line-success-82d6a4); font-weight:700; }
 .first-controls { display:flex; flex-wrap:wrap; gap:6px; margin:14px 0; }
