@@ -1,4 +1,4 @@
-const CACHE='chagog-v509-compact-feedback';
+const CACHE='chagog-v510-part-lessons';
 const ASSETS=['./version.js?v=456','./update.js?v=456','./storage.js?v=456','./content-index.js?v=456','./content-store.js?v=456','./hanneung-topics.js?v=456','./topics.js?v=456','./hanneung-data.js?v=456','./hanneung.js?v=456','./gichul-index.js?v=456','./gichul.js?v=456','./study-credit.js?v=456','./xp.js?v=456','./score.js?v=456','./content-corrections.js?v=456','./review-record.js?v=456','./review-policy.js?v=456','./practice.js?v=456','./word-order.js?v=456','./index.html?v=456','./parts.js?v=456','./concept-map.js?v=456','./part-check.js?v=456','./core-units.js?v=456','./gichul-hits.js?v=456','./private-book.js?v=456','./app.js?v=456','./scheduler.js?v=456','./learning.js?v=456','./style.css?v=456','./sync-core.js?v=456','./sync.js?v=456','./firebase-config.js?v=456','./manifest.json','./icon.svg'];
 // v247: 자체 제작 문제의 글, 해설, 기초 개념 상자는 조각(chunks/<이름>.json?h=<지문>)으로 나뉘어 있고, 앱은 그 문제를 처음 낼 때 받는다(content-store.js).
 // 오프라인에서도 전부 풀 수 있게 설치할 때 모든 조각을 미리 받는다. 설치가 끝나야 이 워커가 켜지므로 켜진 캐시는 언제나 셸 + 색인 + 모든 조각이 같은 판이다.

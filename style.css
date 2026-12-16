@@ -730,7 +730,14 @@ body:not([data-view="home"]) .sync-line { display:none; }
 }
 .first-lesson summary { cursor:pointer; font-weight:700; color:var(--ink-neutral-d4e5ff); }
 .first-lesson ol { padding-left:1.6em; }
-.part-start + .basics-solve { display:block; width:100%; margin:12px 0 18px; min-height:48px; }
+.part-start + .basics-solve { font-weight:700; background:var(--surface-blue-344963); display:block; width:100%; margin:12px 0 18px; min-height:48px; }
+.part-rule-title { display:block; margin:12px 0 2px; font-size:.88em; color:var(--line-success-82d6a4); }
+.part-rule { margin:0; padding:0; list-style:none; }
+.part-start .part-rule li:last-child { padding:0; color:inherit; font-weight:500; }
+.part-names { margin:12px 0; font-size:.88em; line-height:1.5; color:var(--ink-neutral-d1d7e0); }
+.part-names > div { display:flex; align-items:baseline; gap:.65em; margin:4px 0; }
+.part-names b { flex:none; color:var(--ink-neutral-d4e5ff); }
+.part-start .first-controls { margin-bottom:0; }
 .part-start li { white-space:pre-wrap; }
 .course-count { display:block; margin-top:8px; color:var(--ink-neutral-d1d7e0); }
 .course-source { display:block; font-size:0.84em; color:var(--ink-neutral-d1d7e0); }
@@ -1262,3 +1269,21 @@ body[data-view="quiz"] main { padding-top:14px; }
 .private-text{overflow-wrap:anywhere;line-height:1.8}.private-text ul{padding-left:1.5rem}
 .private-dialog{max-width:96vw;max-height:96vh;overflow:auto;background:var(--surface-blue-1b2028);color:var(--ink-neutral-fff);border:1px solid var(--line-blue-414854)}
 .private-dialog img{display:block;max-width:none;width:auto;height:auto}.private-dialog::backdrop{background:var(--shadow-neutral-0006)}
+
+.part-hook { margin:12px 0 0; padding:8px 12px; border-left:3px solid var(--line-success-82d6a4); line-height:1.55; }
+.part-hook strong { display:block; font-size:.85em; color:var(--line-success-82d6a4); }
+
+.part-glossary { margin-top:10px; font-size:.94em; }
+#basicsBody:has(.part-start) > .concept-list { float:left; margin:0 12px 10px 0; padding:6px 12px; min-height:38px; }
+#basicsBody:has(.part-start) > .status { margin:0; padding:7px 0; font-size:14px; }
+#basicsBody > .part-start { clear:both; }
+@media (max-width:540px) {
+  body:has(#basicsView:not([hidden]) .part-start) > header { padding-block:8px; }
+  body:has(#basicsView:not([hidden]) .part-start) > header :is(small,time) { display:none; }
+  body:has(#basicsView:not([hidden]) .part-start) > header .header-tools { margin-right:58px; }
+  body:has(#basicsView:not([hidden]) .part-start) > header h1 { font-size:24px; }
+  body:has(#basicsView:not([hidden]) .part-start) > main { padding-top:6px; }
+  #basicsView:has(.part-start) h2 { font-size:20px; line-height:1.35; }
+  .part-start { padding:12px 14px; line-height:1.55; word-break:keep-all; }
+  .part-start .first-controls { margin-top:10px; }
+}

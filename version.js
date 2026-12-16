@@ -1,1 +1,1 @@
-globalThis.APP_BUILD='chagog-v509-compact-feedback';
+globalThis.APP_BUILD='chagog-v510-part-lessons';
