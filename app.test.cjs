@@ -32,8 +32,14 @@ ctx.fetch=url=>{fetched.push(url);if(failNextFetch){failNextFetch=false;return P
  const m=/^gichul\/([a-z0-9-]+)\.json$/.exec(url);if(!m)return Promise.reject(Error('unexpected fetch '+url));
  return Promise.resolve({ok:true,status:200,json:()=>Promise.resolve(require('./gichul-files.cjs').read(m[1]))});};
 const flush=()=>new Promise(r=>setImmediate(r));
-// v177: 한국사 상자는 '이 문제에 대입' 뒤에 '외울 것', '암기법'이 올 수 있다(그 둘만, 이 순서로). 다른 상자는 대입이 마지막.
-const applyLast=hs=>{const t=hs.map(h=>h.replace(/^\d+\. /,'')),i=t.lastIndexOf('이 문제에 대입');return i>=0&&JSON.stringify(t.slice(i+1))===JSON.stringify(['외울 것','암기법'].slice(0,t.length-i-1));};
+function checkFeedback(id){
+ const root=nodes.get('#card'),has=(n,c)=>n.classes.has(c)||String(n.className||'').split(' ').includes(c);
+ const summaries=root.children.filter(n=>n.tag==='details').map(n=>n.children[0]._text);
+ for(const name of ['해설 보기','문제 다시 보기'])assert.equal(summaries.filter(s=>s===name).length,1,id+' '+name);
+ assert.ok(!root.all.some(n=>has(n,'b-must')||has(n,'basics')||has(n,'concept-open')),id+' 채점 화면에 단원 자료가 없어야 한다');
+ assert.ok(!summaries.some(s=>/반드시 외울 것|기초 개념|규칙과 비교 예문/.test(s)),id+' 중복 펼침 없음');
+ assert.equal(root.children.filter(n=>n.id==='nextQuestion').length,1,id+' 다음 문제');
+}
 for(const f of ['scheduler.js','learning.js','core-review-pack.js','quiz-options.js','hanneung-data.js','hanneung-explanations.js','hanneung.js','gichul-index.js','gichul.js','practice-bank.js','practice.js','word-order.js','content-corrections.js','review-record.js','review-policy.js','sync-core.js','study-credit.js','xp.js','score.js','study-review-catalog.js','hanneung-topics.js','topics.js','parts.js','concept-map.js','part-check.js','memorize.js','basics.js','core-units.js','gichul-hits.js','content-store.js','app.js'])
  historyVm(fs.readFileSync(__dirname+'/'+f,'utf8'),ctx,{filename:f});
 const run=code=>historyVm(code,ctx);
@@ -233,9 +239,7 @@ await flush();
 assert.equal(run("Gichul.state("+JSON.stringify(englishPaper)+")"),'ready');
 assert.equal(run('data.activePractice.cardId'),'gichul-'+englishPaper+'-'+String(run("Gichul.paper("+JSON.stringify(englishPaper)+").numbers[0]")).padStart(2,'0'),'다시 받은 뒤 1번 문항부터 나온다');
 assert.equal(fetched.filter(u=>u.includes(englishPaper)).length,2,'실패한 회차만 한 번 더 받았다');
-// v165: 정보보호론(자체 제작 없이 기출만)도 파트 범위로 열면 그 파트 기출만 나오고, 해설 화면에 그 파트의 기초 개념 상자 —
-//   (v273부터 맞든 틀리든 처음에 닫힘) 대입이 쓰는 줄만 제자리(나머지는 닫힌 모음 하나), 문항/카드/변형이라는 말 없음.
-// v167: 컴퓨터일반도 같은 방식(상자 id 'com-<파트>').
+// 전공 파트의 정답과 오답 모두 간결한 채점 화면을 쓴다.
 for(const [SUBJ,PRE] of [['정보보호론','sec'],['컴퓨터일반','com']]){const units=run("STUDY_PARTS.unitsFor('"+SUBJ+"').length");
  if(units){const pid=run("STUDY_PARTS.unitsFor('"+SUBJ+"')[0].parts[0].id");
   run("openScope({subject:'"+SUBJ+"',topic:'',round:'part-"+pid+"'})");
@@ -246,18 +250,10 @@ for(const [SUBJ,PRE] of [['정보보호론','sec'],['컴퓨터일반','com']]){c
    assert.ok(run('BASICS.forQuestion('+JSON.stringify(id)+')?.box===\''+PRE+'-\'+'+JSON.stringify(pid)),'기출의 상자 = 그 파트 상자: '+id);
    run('answerPractice('+JSON.stringify(id)+','+(wrong?(quiz.correctIndex+1)%quiz.choices.length:quiz.correctIndex)+')');
    assert.equal(run('data.quizFeedback.result'),wrong?'wrong':'correct',SUBJ+' 답 채점');
-   const b=nodes.get('#card').all.find(n=>n.tag==='details'&&String(n.className||'').split(' ').includes('basics'));
-   assert.ok(b,SUBJ+' 해설 화면에 기초 개념 상자: '+id);assert.equal(b.children[0]._text,'기초 개념');assert.equal(b.open,false,SUBJ+' 처음에는 닫혀 있다(v273, 틀려도)');
-   const hs=b.all.filter(n=>n.className==='b-h').map(n=>n._text);hs.forEach((h,k)=>assert.ok(h.startsWith((k+1)+'. '),'번호가 이어진다: '+hs.join(' / ')));
-   assert.ok(applyLast(hs),'마지막 절은 이 문제에 대입');
-   const rest=b.children.filter(n=>String(n.className||'').split(' ').includes('b-rest'));
-   // v380~: 기초 개념 공부를 켠 과목(정보보호론, v381 컴퓨터일반)은 장 전체 '나머지 모음' 대신 그 파트 기초 개념으로 가는 단추 하나.
-   if(SUBJ==='정보보호론'||SUBJ==='컴퓨터일반'){assert.equal(rest.length,0,SUBJ+' 나머지 모음 없음');const go=b.children.filter(n=>String(n.className||'').split(' ').includes('concept-open'));assert.equal(go.length,1,SUBJ+' 파트 기초 개념 단추 하나');assert.match(go[0]._text||go[0].children.map(c=>c._text||'').join(''),/^이 파트 기초 개념 모두 보기: /);}
-   else{assert.equal(rest.length,1,'나머지 모음 하나');assert.equal(rest[0].open,false);}
+   checkFeedback(id);
    assert.ok(!/문항|카드|변형/.test(screen().replace(/스마트 ?카드|신용 ?카드|IC ?카드|카드 ?결제|카드 ?번호|카드사|랜카드|천공 ?카드|그래픽 ?카드|인터페이스 ?카드|확장 ?카드|메모리 ?카드|LAN ?카드|사운드 ?카드|비디오 ?카드/g,'')),SUBJ+' 해설 화면에 문항/카드/변형 없음');
    next();}}}
-// v170: 국어, 영어, 9급 한국사 기출과 한능검도 기출 대응 원고가 짝지은 문제는 해설 화면에 그 문제가 쓰는 상자 —
-//   (v273부터 맞든 틀리든 처음에 닫힘) 번호가 이어지고 마지막 절은 '이 문제에 대입'(한국사 상자는 대입이 쓰는 줄만 제자리 + 닫힌 나머지 모음 하나), 문항/카드/변형 없음.
+// 나머지 과목 기출도 같은 채점 화면을 쓴다.
 for(const [SUBJ,round] of [['국어','paper-national9-2026-korean'],['영어','paper-local9-2021-english'],['한국사','paper-local9-2026-history'],['한국사','79']]){
  run("openScope({subject:'"+SUBJ+"',round:'"+round+"'})");await flush();await flush();
  const seen={wrong:0,right:0};
@@ -268,11 +264,7 @@ for(const [SUBJ,round] of [['국어','paper-national9-2026-korean'],['영어','p
   const wrong=!seen.wrong,quiz=run('data.activePractice.exercise');
   run('answerPractice('+JSON.stringify(id)+','+(wrong?(quiz.correctIndex+1)%quiz.choices.length:quiz.correctIndex)+')');
   assert.equal(run('data.quizFeedback.result'),wrong?'wrong':'correct',SUBJ+' 기출 채점: '+id);
-  const b=nodes.get('#card').all.find(n=>n.tag==='details'&&String(n.className||'').split(' ').includes('basics'));
-  assert.ok(b,SUBJ+' 기출 해설 화면에 기초 개념 상자: '+id);assert.equal(b.children[0]._text,'기초 개념');assert.equal(b.open,false,SUBJ+' 기출 처음에는 닫혀 있다(v273, 틀려도): '+id);
-  const hs=b.all.filter(n=>n.className==='b-h').map(n=>n._text);hs.forEach((h,k)=>assert.ok(h.startsWith((k+1)+'. '),'번호가 이어진다: '+hs.join(' / ')));
-  assert.ok(applyLast(hs),'마지막 절은 이 문제에 대입: '+id);
-  if(/^hist-/.test(a.box)){const rest=b.children.filter(n=>String(n.className||'').split(' ').includes('b-rest'));assert.ok(rest.length<=1&&rest.every(r=>r.open===false),'한국사 상자: 나머지는 닫힌 모음 하나: '+id);}
+  checkFeedback(id);
   assert.ok(!/문항|카드|변형/.test(screen().replace(/스마트 ?카드|신용 ?카드|IC ?카드|카드 ?결제|카드 ?번호|카드사|랜카드|천공 ?카드|그래픽 ?카드|인터페이스 ?카드|확장 ?카드|메모리 ?카드|LAN ?카드|사운드 ?카드|비디오 ?카드/g,'')),SUBJ+' 기출 해설 화면에 문항/카드/변형 없음: '+id);
   seen[wrong?'wrong':'right']++;next();}
  assert.ok(seen.wrong&&seen.right,SUBJ+' '+round+': 대입이 있는 기출을 틀리고 맞혀 봤다');}
@@ -317,14 +309,8 @@ run("openScope({subject:'한국사',round:'lecture-02'})");
  assert.equal(run('data.quizFeedback.result'),'wrong','일부러 틀린 답');
  const shown=screen(),lesson=run('PRACTICE_BANK['+JSON.stringify(koId)+']');
  assert.ok(shown.includes('국어 '+lesson.title+' (객관식)'),'문제 머리말: 과목 정리 제목 (객관식)');
- // v155: 논리 문제는 정리 한 줄(hook), ‘규칙과 비교 예문 더 보기’ 대신 ‘기초 개념’ 상자가 나오고, 틀리면 펼쳐져 있다.
- const basicsBox=()=>nodes.get('#card').all.find(n=>n.tag==='details'&&String(n.className||'').split(' ').includes('basics'));
- const b2=basicsBox();assert.ok(b2,'2장 해설 화면에 기초 개념 상자');assert.equal(b2.children[0]._text,'기초 개념','상자 제목');
- assert.equal(b2.open,false,'틀린 답이어도 기초 개념 상자는 처음에 닫혀 있다(v273)');
- const heads2=b2.all.filter(n=>n.className==='b-h').map(n=>n._text);
- assert.equal(heads2[0],'1. 먼저 알아 둘 말','첫 절: '+heads2.join(' / '));assert.ok(heads2.some(h=>/규칙 — /.test(h))&&heads2.some(h=>/비교 예문$/.test(h)),'규칙, 비교 예문 절');
- assert.ok(applyLast(heads2),'마지막 절은 이 문제에 대입: '+heads2.join(' / '));
- assert.ok(!shown.includes('규칙과 비교 예문 더 보기')&&!shown.includes(lesson.hook),'옛 정리 한 줄, 예문 상자는 기초 개념 상자로 바뀌었다');
+ checkFeedback(koId);
+ assert.ok(!shown.includes(lesson.hook),'단원의 암기 문구를 채점 화면에서 반복하지 않는다');
  assert.ok(shown.includes('국어 논리 자체 제작 문제'),'출처 줄이 자체 제작임을 밝힌다');
  assert.ok(!/다시 나와요|이어서 나와요/.test(shown),'v386: 틀려도 다시 끼어들지 않으므로 다시 나온다는 안내가 없다');
  assert.ok(!/문항|카드/.test(shown),'국어 해설 화면에 문항/카드라는 말이 없다: '+shown.slice(0,120));
@@ -339,7 +325,7 @@ run("openScope({subject:'한국사',round:'lecture-02'})");
  run('answerPractice('+JSON.stringify(k3Id)+','+k3Quiz.correctIndex+')');
  assert.equal(run('data.quizFeedback.result'),'correct','맞힌 답');
  const shown3=screen(),lesson3=run('PRACTICE_BANK['+JSON.stringify(k3Id)+']');
- assert.ok(shown3.includes('국어 '+lesson3.title+' (객관식)'),'3장 문제 머리말');const b3=basicsBox();assert.ok(b3,'3장 해설 화면에 기초 개념 상자');assert.equal(b3.open,false,'맞힌 답이면 기초 개념 상자는 접혀 있다');assert.ok(!shown3.includes(lesson3.hook),'3장도 옛 정리 한 줄 대신 기초 개념 상자');
+ assert.ok(shown3.includes('국어 '+lesson3.title+' (객관식)'),'3장 문제 머리말');checkFeedback(k3Id);
  assert.ok(shown3.includes('국어 논리 자체 제작 문제'),'3장 출처 줄');assert.ok(!/문항|카드/.test(shown3),'3장 해설 화면에 문항/카드라는 말이 없다');
  next();
  // 정보보호론 법령 문제(research/security-20261011, 2026-10-15): 해설 화면의 출처 줄은 조문 인용(「법령명」 제N조 (시행 날짜), 국가법령정보센터 현행 법령)이다.
@@ -357,35 +343,26 @@ run("openScope({subject:'한국사',round:'lecture-02'})");
   assert.ok(run('data.cards.filter(c=>isPlayable(c)&&inCurrent(c)).every(c=>c.subject===\'국어\'&&PRACTICE_BANK[c.id].topic==='+JSON.stringify(topic)+')'),topic+' 범위에는 그 장 문제만 있다');
   const id=run('data.activePractice.cardId'),quiz=run('data.activePractice.exercise');
   assert.ok(id.startsWith(prefix),topic+' 범위의 첫 문제: '+id);assert.equal(quiz.type,'choice');assert.equal(quiz.choices.length,4);
-  // v156: 독해 1~3장도 정리 한 줄, ‘규칙과 비교 예문 더 보기’ 대신 기초 개념 상자 — 1, 3장은 틀린 답(펼침), 2장은 맞힌 답(접힘).
+  // 독해 1~3장 정오답 검사
   if(prefix.startsWith('ko-read')){
    const wrong=prefix!=='ko-read2-';
    run('answerPractice('+JSON.stringify(id)+','+(wrong?(quiz.correctIndex+1)%4:quiz.correctIndex)+')');
    assert.equal(run('data.quizFeedback.result'),wrong?'wrong':'correct',topic+' 답 채점');
    const shownR=screen(),lessonR=run('PRACTICE_BANK['+JSON.stringify(id)+']');
    assert.ok(/^reading-read[1-3]-/.test(lessonR.ruleId||''),topic+' 독해 규칙 id: '+lessonR.ruleId);
-   const bR=basicsBox();assert.ok(bR,topic+' 해설 화면에 기초 개념 상자');assert.equal(bR.children[0]._text,'기초 개념');
-   assert.equal(bR.open,false,topic+' 처음에는 닫혀 있다(v273, 틀려도)');
-   const hR=bR.all.filter(n=>n.className==='b-h').map(n=>n._text);
-   assert.equal(hR[0],'1. 먼저 알아 둘 말',topic+' 첫 절');assert.ok(applyLast(hR),topic+' 마지막 절: '+hR.join(' / '));
-   assert.ok(!shownR.includes('규칙과 비교 예문 더 보기')&&!(lessonR.hook&&shownR.includes(lessonR.hook)),topic+' 옛 정리 한 줄, 예문 상자 대신 기초 개념 상자');
+   checkFeedback(id);
    assert.ok(!/문항|카드|변형/.test(shownR),topic+' 해설 화면에 문항/카드/변형이라는 말이 없다');
    next();
   }
  }
- // v161: 한국사 02~05강도 해설 화면에 기초 개념 상자(파트마다 한 상자) — 틀리면 펼침, 맞히면 접힘. 대입이 쓰는 줄만 제자리, 나머지는 닫힌 모음 하나.
+ // 한국사 02~05강 정오답 검사
  run("openScope({subject:'한국사',round:'lecture-02'})");
  for(const wrong of [true,false]){
   const id=run('data.activePractice.cardId'),quiz=run('data.activePractice.exercise');
   assert.ok(run('(p=>BASICS.forQuestion('+JSON.stringify(id)+')?.box===(p.box||\'hist-\'+p.id))(PARTS.part(PARTS.partOf('+JSON.stringify(id)+')))'),'02~05강 문제의 상자 = 그 파트 상자: '+id);
   run('answerPractice('+JSON.stringify(id)+','+(wrong?(quiz.correctIndex+1)%quiz.choices.length:quiz.correctIndex)+')');
   assert.equal(run('data.quizFeedback.result'),wrong?'wrong':'correct','한국사 답 채점');
-  const shownH=screen(),bH=basicsBox();assert.ok(bH,'한국사 해설 화면에 기초 개념 상자: '+id);assert.equal(bH.children[0]._text,'기초 개념');
-  assert.equal(bH.open,false,'한국사 처음에는 닫혀 있다(v273, 틀려도)');
-  const hH=bH.all.filter(n=>n.className==='b-h').map(n=>n._text);hH.forEach((h,i)=>assert.ok(h.startsWith((i+1)+'. '),'번호가 이어진다: '+hH.join(' / ')));
-  assert.ok(applyLast(hH),'마지막 절은 이 문제에 대입: '+hH.join(' / '));
-  // v384: 한국사도 나머지 모음 대신 그 파트 기초 개념으로 가는 단추 하나.
-  const rest=bH.children.filter(n=>String(n.className||'').split(' ').includes('b-rest')),goH=bH.children.filter(n=>String(n.className||'').split(' ').includes('concept-open'));assert.equal(rest.length,0,'한국사 나머지 모음 없음');assert.equal(goH.length,1,'한국사 파트 기초 개념 단추 하나');
+  const shownH=screen();checkFeedback(id);
   assert.ok(!/문항|카드|변형/.test(shownH),'한국사 해설 화면에 문항/카드/변형이라는 말이 없다');
   next();
  }
@@ -771,5 +748,5 @@ run("openScope({subject:'한국사',round:'lecture-02'})");
  }
  console.log('PASS app v494: en-day question titles hidden, feedback titles and note questions preserved; other subjects, English formulas and past papers unchanged');
 }
-console.log('PASS app: every card is one question (Day 1 핵심 '+total+'; 영어 Day, 국어 장 범위 줄은 "안 푼 핵심 문제 M/N, 첫 시도 …", 홈/과목 "안 푼 핵심 문제 M/N", 문항/카드 말 없음), v502 핵심 문제 중 안 푼 문제만 번호 순서로('+normal+'/'+total+'), 푼 문제(맞힘, 틀림, 기출 회차 포함)는 다시 나오지 않고 다 푼 범위와 회차는 끝 화면만, 이전/건너뛰기/번호 고르기는 안 푼 문제 사이에서; 대기열 모드, 외운 문제, 더 풀기, 오답/찍음 필터는 지웠다(찍음 표시는 기록 불변); 기출 회차는 '+paperOrder.length+'문항, 한능검 79회는 원문 순서, 회차 점수와 기록은 그대로; 기출 회차 파일은 시작 때 0개, 열 때 그 회차 하나만 받고, 받기 실패는 다시 불러오기로 복구; 해설 화면 기초 개념 상자(처음에 닫힘, 마지막 절 이 문제에 대입)');
+console.log('PASS app: every card is one question (Day 1 핵심 '+total+'; 영어 Day, 국어 장 범위 줄은 "안 푼 핵심 문제 M/N, 첫 시도 …", 홈/과목 "안 푼 핵심 문제 M/N", 문항/카드 말 없음), v502 핵심 문제 중 안 푼 문제만 번호 순서로('+normal+'/'+total+'), 푼 문제(맞힘, 틀림, 기출 회차 포함)는 다시 나오지 않고 다 푼 범위와 회차는 끝 화면만, 이전/건너뛰기/번호 고르기는 안 푼 문제 사이에서; 대기열 모드, 외운 문제, 더 풀기, 오답/찍음 필터는 지웠다(찍음 표시는 기록 불변); 기출 회차는 '+paperOrder.length+'문항, 한능검 79회는 원문 순서, 회차 점수와 기록은 그대로; 기출 회차 파일은 시작 때 0개, 열 때 그 회차 하나만 받고, 받기 실패는 다시 불러오기로 복구; 채점 화면에 해설과 문제 다시 보기 유지, 단원 자료 제외');
 })().catch(e=>{console.error(e);process.exit(1);});

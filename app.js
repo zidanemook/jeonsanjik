@@ -1198,12 +1198,11 @@ function renderPaperLoad(root,card,scope){
  if(state==='idle')Gichul.load(paperId).then(render,render);
 }
 // 기초 개념(basics.js): 규칙마다 한 번 쓴 상자(1. 먼저 알아 둘 말, 2. 표, 3. 규칙, 4. 비교 예문)에 문제마다 5. 이 문제에 대입을 붙인다.
-// 해설 화면에서는 '규칙과 비교 예문 더 보기'를 대신하고, 틀렸을 때만 펼쳐 둔다. 파트별 상태의 '기초 개념 보기'는 대입 없이 파트의 상자를 모두 모아 보여 준다.
+// 단원별 암기 목록과 개념 상자는 기초 개념 공부 화면에서만 보여 준다.
 // 자료는 글자로만 받는다: {s|글} 색 칩, {c|코드} 고정폭 글자 그대로(안의 ** 는 굵게가 아니다), **글** 굵게, ○/✕ 색. 표가 없는 규칙은 번호를 당겨 적는다.
 const BASICS=globalThis.STUDY_BASICS||{boxes:{},apply:{},box:()=>null,forQuestion:()=>null};
 // 문제 → 상자: 국어, 영어는 문제의 규칙(ruleId)마다 상자, 한국사는 파트마다 상자라서 그 문제의 대입(apply)에 상자 id(box)를 적어 둔다.
 const basicsRuleFor=id=>Content.lesson(id)?.ruleId||Content.applyBox(id)||null;
-const basicsOpened=new Set();
 function basicsInline(text){
  const out=[],re=/\{([spmqrc])\|([^{}|]*)\}|\*\*(.+?)\*\*|([○✕])/g;let last=0,m;
  while((m=re.exec(text))){if(m.index>last)out.push(document.createTextNode(text.slice(last,m.index)));
@@ -2266,17 +2265,17 @@ function renderConceptPart(x,body){
 // 파트 화면 위: 목록(기록을 쌓지 않고 목록으로 바꾼다).
 function gichulNote(){return elem('p','노란 줄은 9급 기출에 나온 내용이에요. 숫자는 나온 문제 수.','b-gichul-note');}
 // '반드시 외울 것'(v432, 사용자 2026-11-07 "기출은 어디서 나왔다. 그래서 이건 반드시 외워야 한다"): 상자 칸 must = {scope, lines:[{text, src:[기출 id]}], drop}.
-// 과목과 상관없이 must가 있는 상자면 그린다. 기초 개념 공부는 단원 첫 파트에서 펼치고 나머지 파트는 닫아 둔다(요약 글을 달리 해 같은 화면 다시 그리기의 펼침 기억이 넘어오지 않게). 해설 화면은 이 문제가 근거인 줄이 있으면 펼치고 그 줄을 노랗게.
+// 기초 개념 공부에서 단원 첫 파트와 나머지 파트의 요약 글을 달리해 펼침 기억이 넘어가지 않게 한다.
 const MUST_EXAM={national9:'국가',local9:'지방',local9extra:'지방 추가'};
 function mustSrcLabel(id){const m=String(id).match(/^gichul-([a-z0-9]+)-(\d{4})[a-z]?-[a-z]+-(\d+)$/);return m?m[2]+' '+(MUST_EXAM[m[1]]||m[1])+' '+(+m[3]):String(id);}
-function mustBlock(box,{open=false,hit='',again=false}={}){
+function mustBlock(box,{open=false,again=false}={}){
  const m=box&&box.must;if(!m||!Array.isArray(m.lines)||!m.lines.length)return null;
  const d=elem('details',undefined,'b-must');d.open=open;d.append(elem('summary',(again?'이 장 반드시 외울 것 '+m.lines.length+'줄 다시 보기':'반드시 외울 것 '+m.lines.length+'줄 (기출 근거)')));
  if(m.scope)d.append(basicsLines(m.scope,'b-must-scope'));
  // v500: 소제목(group)이 있으면 소제목마다 머리 줄 + 번호가 이어지는 목록(ol start), 없으면 전처럼 목록 하나.
  let ol=elem('ol',undefined,'b-must-lines'),group=null,count=0;const groups=Array.isArray(m.groups)&&m.groups.length;
  for(const l of m.lines){if(groups&&l.group!==group){if(ol.children.length)d.append(ol);group=l.group;d.append(elem('div',group,'b-must-group'));ol=elem('ol',undefined,'b-must-lines');if(count)ol.setAttribute('start',String(count+1));}count++;const li=elem('li');li.append(...basicsInline(l.text));if(l.hook)li.append(elem('small','고리: '+l.hook,'b-must-hook'));const src=[...(l.src||[])].sort((a,b)=>mustSrcLabel(b).localeCompare(mustSrcLabel(a))),shown=src.slice(0,4).map(mustSrcLabel);
-  li.append(elem('small','기출 '+src.length+': '+shown.join(', ')+(src.length>4?' 외 '+(src.length-4):''),'b-must-src'));if(hit&&src.includes(hit))li.classList.add('b-gichul');ol.append(li);}
+  li.append(elem('small','기출 '+src.length+': '+shown.join(', ')+(src.length>4?' 외 '+(src.length-4):''),'b-must-src'));ol.append(li);}
  if(ol.children.length||!groups)d.append(ol);if(m.drop)d.append(basicsLines(m.drop,'b-must-drop'));return d;
 }
 function conceptListBtn(u){return btn('목록',()=>go('concepts',u.subject,true),'secondary concept-list');}
@@ -2339,11 +2338,14 @@ function renderFeedback(root,card,quiz,lesson,label,after){
  banner.append(quiz.marks?markedLine('정답: ',quiz,quiz.correctIndex):elem('p','정답: '+correct));root.append(banner);{const award=xpAwardNode(reviewId);if(award)root.append(award);}
  const guessBtn=btn('찍었음',()=>{if(toggleGuess(card.id))paintGuess();},'secondary guess-toggle');guessBtn.id='guessToggle';function paintGuess(){guessBtn.setAttribute('aria-pressed',String(!!data.guessMarks?.find(r=>r.cardId===card.id)?.guess));}paintGuess();root.append(guessBtn);
  appendCorrection(root,quiz);
- const main=elem('details',undefined,'lesson explanation-main');main.append(elem('summary','해설 보기'));const byChoice=Practice.explainByChoice(quiz);if(byChoice)main.append(choiceExplanations(quiz,byChoice,f.selectedIndex));else{if(quiz.marks)main.append(markedList(quiz));main.append(...explanationParts(quiz.explanation||card.explanation||''));}attachExplanationCredit(main,reviewId,'feedback');root.append(main);if(card.id.startsWith('en-'))WordOrder.mount(root,quiz);
+ const main=elem('details',undefined,'lesson explanation-main');main.append(elem('summary','해설 보기'));const byChoice=Practice.explainByChoice(quiz);if(byChoice)main.append(choiceExplanations(quiz,byChoice,f.selectedIndex));else{if(quiz.marks)main.append(markedList(quiz));main.append(...explanationParts(quiz.explanation||card.explanation||''));}
+ // 별도 개념 자료가 없는 문제의 기존 규칙과 예문도 같은 해설 안에서 읽는다.
+ if(lesson&&!BASICS.box(lesson.ruleId)){
+  main.append(elem('p',lesson.hook,'hook'),...ruleLines(lesson.rule,'rule-line'));
+  for(const example of lesson.examples)main.append(...ruleLines(example,'example'));
+ }
+ attachExplanationCredit(main,reviewId,'feedback');root.append(main);if(card.id.startsWith('en-'))WordOrder.mount(root,quiz);
  appendNewPaperExplanation(root,card.id,quiz.explanation||card.explanation,reviewId,'feedback-supplement');
- const basicsRule=lesson?lesson.ruleId:basicsRuleFor(card.id),basicsBox=basicsRule&&BASICS.box(basicsRule);
- if(basicsBox){{const hit=basicsBox.must?.lines?.some(l=>(l.src||[]).includes(card.id)),mb=mustBlock(basicsBox,{open:!!hit,hit:card.id});if(mb)root.append(mb);}const key=card.id+'|'+(reviewId||''),details=basicsDetails('기초 개념',basicsBox,BASICS.forQuestion(card.id),'fold',null,PARTS.partOf(card.id));details.open=basicsOpened.has(key);details.addEventListener('toggle',()=>{if(details.open)basicsOpened.add(key);else basicsOpened.delete(key);});attachExplanationCredit(details,reviewId,'basics');root.append(details);}
- else if(lesson){root.append(elem('p',lesson.hook,'hook'));const details=elem('details',undefined,'lesson');details.append(elem('summary','규칙과 비교 예문 더 보기'),...ruleLines(lesson.rule,'rule-line'));for(const example of lesson.examples)details.append(...ruleLines(example,'example'));attachExplanationCredit(details,reviewId,'lesson');root.append(details);}
  const recap=elem('details',undefined,'lesson recap');recap.append(elem('summary','문제 다시 보기'),label,...questionNodes(quiz.question));appendPaper(recap,Hanneung.get(card.id));
  if(quiz.type==='choice'&&quiz.choiceImages)appendPhotoChoices(recap,quiz,null,f.selectedIndex);
  else if(quiz.type==='choice'){const choices=elem('div',undefined,'quiz-choices recap-choices');if(quiz.image)choices.classList.add('paper-choices');quiz.choices.forEach((choice,i)=>{const label=quiz.fixedOrder?choice:(i+1)+'. '+(quiz.marks?'':choice),b=underlineButton(elem('button',label),label);if(quiz.marks)b.append(markedChoice(choice,quiz.marks[i],okLabel(quiz)));b.type='button';b.disabled=true;if(i===quiz.correctIndex)b.classList.add('quiz-correct');else if(i===f.selectedIndex)b.classList.add('quiz-wrong');choices.append(b);});recap.append(choices);}
