@@ -1361,7 +1361,7 @@ function basicsTermSplit(terms,rule,split,apply){
 let hitNow=null;
 function withHits(box,fn){const prev=hitNow,id=Content.ruleOfBox(box);hitNow=id&&String(id).startsWith('sec-')?(globalThis.SEC_GICHUL_HITS||{})[id]||null:null;try{return fn();}finally{hitNow=prev;}}
 function hitMark(node,id){const n=hitNow&&id?hitNow[id]:0;if(!n)return;node.classList.add('b-gichul');node.append(elem('span','기출 '+n,'b-gichul-n'));}
-function basicsTerm(t){const h=elem('div',undefined,'b-term');h.append(elem('span',t.word+(t.hanja?'('+t.hanja+')':''),'b-chip'));hitMark(h,t.id);if(t.origin)h.append(elem('small',t.origin,'b-origin'));const out=[h,basicsLines(t.mean,'b-mean')];
+function basicsTerm(t){const h=elem('div',undefined,'b-term');h.append(elem('span',t.word+(t.hanja?'('+t.hanja+')':''),'b-chip'));hitMark(h,t.id);if(t.origin)h.append(elem('small',t.origin,'b-origin'));const out=[h,basicsLines(t.word==='SSO(통합 인증)'?'**한 번 인증**으로 여러 서비스에 접근한다. 최초 인증이 뚫리면 해당 계정이 이용할 수 있는 서비스가 함께 위험해진다.':t.mean,'b-mean')];
  {const ph=computerPhotos(t.id+'|'+t.word);if(ph)out.push(ph);}
  if(t.rows){const r=elem('div',undefined,'b-rows');for(const row of t.rows)r.append(basicsLines(row,undefined,'div'));out.push(r);}if(t.ex&&t.ex!=='—')out.push(basicsLines('예) '+t.ex,'b-ex'));if(hitNow?.[t.id])for(const n of out.slice(1))n.classList.add('b-gichul-cont');return out;}
 // 규칙 묶음(v262): 규칙 줄의 g(묶음 제목)가 바뀌는 자리마다 작은 제목을 한 번 둔다 — 한 제목 아래에는 한 종류의 줄만(요소 / 헷갈리는 짝 가르기 / 판정 순서를 한 목록에 섞지 않는다).
@@ -1873,6 +1873,216 @@ const PART_RECALL={
  'cq01-12':['터치스크린에 그림을 표시할 때와 손가락 좌표를 받을 때의 역할은?','그림 표시는 출력, 좌표 수신은 입력이다.'],
  'cq01-14':['응용 프로그램을 실행할 때 메모리를 관리하는 것은?','운영체제다. 펌웨어는 부팅 초기에 하드웨어를 초기화한다.']
 };
+// 파트 강의의 근거. 개별 파트 배정이 없던 기출은 단원 밖의 대응 파트도 허용한다.
+// 번호를 외우게 하지 않도록 정답 번호나 원문 선지는 수록하지 않는다.
+const COURSE_BRIDGES={
+ 'local9-2021-computer-14':['cq20-19','프록시 서버는 요청을 중계한다. 같은 응답을 캐시에 보관해 두면 원 서버에 다시 요청하는 시간을 줄일 수 있다.'],
+ 'local9-2016-computer-14':['cq18-1','TELNET은 텍스트 기반의 양방향 원격 터미널 통신에 쓰이는 응용 계층 프로토콜이다.'],
+ 'local9-2016-computer-15':['cq18-1','브라우저가 웹 서버에 자원을 요청하고 응답을 받을 때 쓰는 응용 계층 규약은 HTTP다.'],
+ 'local9-2014-computer-11':['cq18-1','DNS는 도메인 이름을 IP 주소 등과 연결한다. 웹 문서 전송과 주소 조회를 구분한다.'],
+ 'local9-2021-computer-07':['cq25-10','가상 머신 모니터는 하드웨어에 직접 설치할 수도 있다. 반드시 호스트 운영체제 위에서만 실행된다는 설명은 틀리다.'],
+ 'national9-2018-computer-15':['cq25-10','1형 하이퍼바이저는 하드웨어 위에서 직접, 2형은 호스트 운영체제 위에서 동작한다.'],
+ 'national9-2008-computer-08':['cq11-1','C의 함수형 매크로는 전처리 과정에서 호출 위치에 치환된다. 같은 본문을 여러 번 펼치면 코드가 커질 수 있다.'],
+ 'local9-2022-computer-15':['cq12-5','역순 반복에서 i > 0이면 인덱스 0은 제외된다. 배열 길이가 4면 3, 2, 1만 방문한다.'],
+ 'local9-2018-computer-01':['cq15-1','배열과 리스트는 한 줄로 연결되는 선형 구조다. 이진 트리는 한 노드 아래에서 가지가 갈라지는 비선형 구조다.'],
+ 'national9-2021-computer-07':['cq16-1','회의실 배정에서 건수와 총 사용 시간은 다른 목표다. 각 후보 규칙 순으로 겹치는 구간을 제외하고 채택한 구간의 길이를 합산해 비교한다. 긴 회의부터 고르는 방법이 언제나 최적이라는 뜻은 아니다.'],
+ 'national9-2021-computer-01':['cq16-1','컴퓨팅 사고에서 중요한 특징만 남겨 문제를 단순하게 표현하면 추상화다. 작은 문제로 나누는 분해와 구별한다.'],
+ 'local9-2019-computer-16':['cq01-3','셰어웨어는 시험 사용 뒤 계속 쓰려면 등록이나 비용을 요구할 수 있다. 무료 이용과 소스 공개는 별개의 조건이다.'],
+ 'local9-2015-computer-16':['cq08-14','안드로이드에서 화면과 사용자 상호작용은 액티비티, 앱 사이의 데이터 공유는 콘텐츠 제공자가 맡는다.'],
+ 'national9-2013-computer-15':['cq26-3','다른 프로그램에 붙어 복제하는 바이러스와 독립 전파가 가능한 웜을 구별한다.'],
+ 'national9-2011-computer-18':['cq26-1','기밀성은 허가되지 않은 공개를 막고 무결성은 권한 없는 변경이나 훼손을 막는다. 누구나 수정해도 된다는 뜻이 아니다.']
+};
+// 한 문제에 여러 파트의 말이 섞이면 해당 근거 줄만 각 파트로 보낸다.
+function courseRoutes(u,m,box,apply,papers){
+ const index=new Map(u.parts.map(p=>[p.id,{papers:new Set(),keys:new Set(),facts:[],bridges:[]}]));
+ const owners=new Map();
+ for(const p of u.parts)for(const key of m.parts[p.id].own)owners.set(key,p.id);
+ const routes=new Map();
+ for(const id of papers){
+  const a=apply[id];if(!a||a.box!==m.box)continue;
+  const targets=new Set(),left=[];
+  for(const k of a.use){
+   const rows=box.tables.find(t=>t.id===k)?.rowIds;
+   for(const key of rows||[k]){
+    const part=owners.get(key);
+    if(part){targets.add(part);index.get(part).keys.add(key);}
+    else left.push(key);
+   }
+  }
+  for(const part of targets){
+   const r=index.get(part);r.papers.add(id);
+   for(const k of left)r.keys.add(k);
+  }
+  routes.set(id,targets);
+ }
+ for(const [key,[part,text]] of Object.entries(COURSE_BRIDGES)){
+  const r=index.get(part);if(!r)continue;
+  const id='gichul-'+key;
+  r.papers.add(id);r.bridges.push({text,src:[id]});
+ }
+ // 시험 기준은 실제로 연결된 문제를 공유하는 파트 중 용어가 가장 잘 맞는 곳에 한 번만 배치한다.
+ const words=s=>new Set(String(s).toLowerCase().match(/[a-z][a-z0-9]*|[가-힣]{2,}|\d+/g)||[]);
+ const terms=new Map(u.parts.map(p=>{
+  const own=new Set(m.parts[p.id].own);
+  return [p.id,words([p.title,...box.terms.filter(t=>own.has(t.id)).map(t=>t.word),
+   ...box.rules.items.filter(r=>own.has(r.id)).map(r=>r.name)].join(' '))];
+ }));
+ for(const line of box.must.lines){
+  const hits=new Map();
+  for(const id of line.src)for(const part of routes.get(id)||[]){
+   if(!hits.has(part))hits.set(part,[]);
+   hits.get(part).push(id);
+  }
+  let winner,high=-1;
+  const names=words(line.text);
+  for(const [part,src] of hits){
+   let score=Math.min(3,src.length);
+   if(m.box==='sec-is07'&&part==='sq07-5'&&/SSO|CAPTCHA|NAC|DRM|DLP/.test(line.text))score+=100;
+   for(const w of names)if(terms.get(part).has(w))score+=4;
+   if(score>high){high=score;winner=part;}
+  }
+  if(winner)index.get(winner).facts.push({text:line.text,src:hits.get(winner)});
+ }
+ return index;
+}
+// 기존 연습 예시가 모두 맞는 문장인 파트에 반례를 보충한다.
+const COURSE_COUNTEREXAMPLES={
+ 'sq09-3':'AH가 원문까지 암호화한다 → AH는 인증과 무결성을 제공하지만 내용을 숨기지 않는다.',
+ 'sq09-4':'전송 모드가 원래 패킷을 새 IP 헤더로 감싼다 → 원래 IP 패킷까지 감싸는 것은 터널 모드다.',
+ 'sq13-6':'자기 복제가 가능하면 반드시 웜이다 → 바이러스도 복제한다. 숙주가 필요한지 확인한다.',
+ 'sq13-9':'원격 관리 기능이 있으면 전부 악성코드다 → 정당한 관리 기능도 있다. 승인 여부와 목적을 살핀다.',
+ 'sq13-11':'정적 분석은 프로그램 실행 중의 동작을 관찰한다 → 실행 중 관찰은 동적 분석이다.',
+ 'sq20-6':'쓸모가 있을지 모르니 정보를 최대한 모은다 → 목적에 필요한 최소한의 정보라는 기준에 어긋난다.',
+ 'sq20-9':'민감정보와 고유식별정보는 같은 분류다 → 건강 정보와 주민등록번호처럼 서로 다른 분류의 예를 구별한다.',
+ 'sq20-10':'영업양도로 정보가 이전되면 어떤 목적으로든 이용할 수 있다 → 이전과 이용 목적 변경은 별개다.',
+ 'sq21-7':'법률 제목에 정보가 들어가면 담당 기관은 모두 같다 → 법의 목적과 업무별 주체를 각각 대조한다.',
+ 'cq04-9':'중첩 호출은 먼저 저장한 복귀 주소부터 꺼낸다 → 스택에서는 가장 나중에 저장한 주소부터 꺼낸다.',
+ 'cq07-14':'입출력 프로세서가 있으면 CPU가 모든 전송 명령을 하나씩 실행한다 → 입출력 전용 프로세서가 맡는 일을 구분한다.',
+ 'cq07-17':'임베디드 장치는 운영체제를 사용할 수 없다 → 전용 기능을 수행하면서 운영체제를 쓰는 장치도 있다.',
+ 'cq26-3':'생체 인식은 본인을 항상 정확히 판별한다 → 타인을 통과시키는 오수락과 본인을 거부하는 오거부가 생길 수 있다.'
+};
+function coursePlan(part,box,bank,apply,route,boxes){
+ const keys=new Set(route.keys),rules=new Map(),traps=new Set(),practice=[];
+ for(const id of part.ids){
+  const lesson=bank[id],a=apply[id];
+  if(!lesson?.rule||!a?.use)throw Error('강의 자료 누락 '+id);
+  practice.push(id);
+  for(const k of a.use)keys.add(k);
+  for(const section of lesson.rule.split(/(?=【[^】]+】)/)){
+   const match=section.trim().match(/^【([^】]+)】\s*([\s\S]+)$/);
+   if(!match)continue;
+   const [,h,text]=match;
+   if(!rules.has(h))rules.set(h,new Set());
+   rules.get(h).add(text);
+  }
+  for(const line of lesson.examples)traps.add(line);
+ }
+ if(COURSE_COUNTEREXAMPLES[part.id])traps.add('✗ '+COURSE_COUNTEREXAMPLES[part.id]);
+ const groups=[...rules].map(([h,set])=>({h,lines:[...set]}));
+ const facts=[...route.facts,...route.bridges],extra=new Map();
+ for(const bridge of route.bridges){
+  const id=bridge.src[0],a=apply[id],other=boxes[a.box];
+  if(!extra.has(a.box))extra.set(a.box,new Set());
+  for(const k of a.use){if(other===box)keys.add(k);else extra.get(a.box).add(k);}
+  for(const line of other.must.lines)if(line.src.includes(id)&&!facts.some(f=>f.text===line.text))facts.push({text:line.text,src:[id]});
+ }
+ for(const k of [...keys]){
+  const table=box.tables.find(t=>t.id===k);
+  if(table?.rowIds){keys.delete(k);for(const row of table.rowIds)keys.add(row);}
+ }
+ return {groups,traps:[...traps],facts,keys,extra,practice,papers:[...route.papers]};
+}
+const courseRoutesCache=new WeakMap();
+function courseFor(x,box){
+ const m=conceptUnitMap(x.unit.id);
+ if(!courseRoutesCache.has(box)){
+  const papers=Content.applyBoxEntries().filter(([id,b])=>b===m.box&&Gichul.known(id)).map(([id])=>id);
+  courseRoutesCache.set(box,courseRoutes(x.unit,m,box,BASICS.apply,papers));
+ }
+ return coursePlan(x.part,box,PRACTICE_BANK,BASICS.apply,courseRoutesCache.get(box).get(x.id),BASICS.boxes);
+}
+function courseChunks(x,m){
+ const names=new Set(Content.needBoxes([m.box]));
+ if(x.part){
+  for(const id of x.part.ids)for(const name of Content.need(id))names.add(name);
+  // 같은 과목의 기출 대입은 한 조각이다. 시험지 원문은 직접 연습을 누를 때만 받는다.
+  for(const [id,[part]] of Object.entries(COURSE_BRIDGES)){
+   if(part===x.id)for(const name of Content.need('gichul-'+id))names.add(name);
+  }
+  const paper=Content.applyBoxEntries().find(([id,b])=>b===m.box&&Gichul.known(id));
+  if(paper)for(const name of Content.need(paper[0]))names.add(name);
+ }
+ return [...names];
+}
+// 지나치게 넓은 표현과 계산의 전제는 원리와 같은 화면에서 바로잡는다.
+const COURSE_NOTES={
+ 'sq07-5':[
+  ['SSO와 신원 연합','SSO는 한 번 인증한 뒤 연결된 서비스에서 다시 로그인하는 수고를 줄인다. 조직 사이에서 한쪽이 확인한 신원을 다른 쪽이 신뢰하는 약속을 **신원 연합(Federation)**이라고 한다.'],
+  ['SSO의 약점','최초 인증이나 로그인 세션이 탈취되면 연결된 여러 서비스가 함께 위험해질 수 있다. 이용자는 여전히 허가된 범위에서만 일한다. 한 번 로그인했다고 모든 서버의 관리자 권한이 생기지는 않는다.'],
+  ['보기에서 가르는 말','단말의 망 접속을 통제하면 **NAC**, 콘텐츠 이용 권한을 관리하면 **DRM**, 내부 자료 유출을 막으면 **DLP**다. Snort는 침입 탐지에 쓰인다. 이 네 가지는 통합 로그인 기술이 아니다.'],
+  ['CAPTCHA','사람과 자동 프로그램을 가리는 자동화된 공개 튜링 테스트다. 왜곡된 문자, 그림, 잡음 섞인 소리 등을 이용한다. 사람이 풀기 쉽고 프로그램에는 어렵게 만드는 것이 목표다. 내용을 숨기는 암호가 아니므로 기밀성을 보장하지 않는다.']
+ ],
+ 'sq03-6':[['두 번째 블록을 복원하는 순서','CBC의 첫 블록에는 초기값을 쓴다. 둘째 블록은 먼저 둘째 암호문을 복호화하고, 그 결과에 첫 암호문을 XOR한다. 같은 값을 두 번 XOR하면 사라지기 때문이다. ECB는 앞 암호문을 쓰지 않는다.']],
+ 'sq03-7':[['블록 암호의 다음 입력','블록 암호에 다음번 입력으로 무엇을 넣는지 본다. CFB는 앞 암호문을 피드백하고, OFB는 블록 암호의 출력을 피드백한다. CTR은 카운터 값을 바꾸므로 앞 블록의 결과를 기다릴 필요가 없다.']],
+ 'sq04-5':[['교과서식 RSA와 실제 적용','이 파트의 작은 정수와 곱셈 성질은 패딩을 생략한 수학 예제에 해당한다. 예를 들어 3 × 7 = 21이고 21을 20으로 나눈 나머지가 1이어서 지수 3과 7이 짝을 이룬다.']],
+ 'sq05-6':[['같은 16바이트 블록이라도','CMAC에서 30바이트는 16 + 14라서 마지막 블록에 패딩한 뒤 K2를 쓴다. 32바이트는 16 + 16으로 꽉 차서 K1이다. 길이가 0인 입력은 빈 블록에 패딩하고 K2를 쓴다.']],
+ 'cq02-9':[['가장 왼쪽 비트의 무게','4비트 1011은 −8 + 2 + 1 = −5다. 앞에 1을 붙이면 −16 + 8 + 2 + 1 = −5라 값이 유지된다. 앞에 0을 붙이면 11이 된다.']],
+ 'cq06-14':[['주소를 세 칸으로 나누기','바이트 주소 16비트, 캐시 1 KiB, 블록 16바이트, 4방향 집합 연관이라 하자. 라인 1,024 ÷ 16 = 64개, 집합 64 ÷ 4 = 16개다. 오프셋과 집합에 각각 4비트가 필요하므로 태그는 16 − 4 − 4 = 8비트다.']],
+ 'cq09-8':[['전체 시간에서 실제 실행 시간을 빼기','도착 2, 처음 실행 5, 종료 8이라면 반환 시간은 8 − 2 = 6이다. 입출력 대기 없이 3만큼 실행했다면 준비 큐의 대기 시간은 6 − 3 = 3이다.']],
+ 'cq19-4':[['주소 범위의 전제','일반적인 IPv4 서브넷의 호스트 개수는 전체 주소에서 네트워크 주소와 브로드캐스트 주소를 뺀다. 지점 간 링크의 /31이나 단일 주소를 뜻하는 /32에 이 규칙을 기계적으로 적용하지 않는다.']]
+};
+function courseTable(box,keys,body){
+ const out=[];
+ // 표 전체를 가리키는 문제도 행 단위로 되돌려 표 머리와 함께 표시한다.
+ const expanded=new Set(keys);
+ for(const t of box.tables)if(expanded.has(t.id))for(const key of t.rowIds||[])expanded.add(key);
+ basicsPick(box,expanded,out,h=>out.push(elem('h4',h,'b-h')));
+ body.append(...out);
+}
+function courseReview(x,box,plan){
+ const root=elem('section',undefined,'course-review');
+ const heading=text=>root.append(elem('h3',text));
+ heading('시험에서 가르는 기준');
+ const notes=COURSE_NOTES[x.id]||[];
+ const groups=[...notes.map(([h,t])=>({h,lines:[t]})),...(x.id==='sq07-5'?[]:plan.groups)];
+ for(const g of groups){
+  root.append(basicsLines(g.h,'course-key','h4'));
+  for(const line of g.lines)root.append(basicsLines(line,'course-line'));
+ }
+ const compare=box.summaries?.[x.id]?.filter(g=>g.table)||[];
+ if(compare.length&&x.id!=='sq07-5'){
+  const matrix=elem('details',undefined,'first-check');
+  matrix.append(elem('summary','비교표로 정리하기'));
+  for(const group of compare)matrix.append(basicsLines(group.h,'course-key','h4'),basicsHistTable(group.table));
+  root.append(matrix);
+ }
+ const traps=elem('ul',undefined,'course-traps');
+ heading('헷갈리는 보기');
+ for(const t of plan.traps)traps.append(basicsLines(t,undefined,'li'));
+ root.append(traps);
+ if(plan.facts.length){
+  heading('기출에서 확인할 것');
+  const facts=elem('ul',undefined,'course-facts');
+  const recent=l=>Math.max(...l.src.map(id=>Number(id.split('-')[2])));
+  const sorted=plan.facts.slice().sort((a,b)=>recent(b)-recent(a));
+  for(const l of sorted){
+   const li=basicsLines(l.text,undefined,'li');
+   const labels=l.src.slice().sort((a,b)=>Gichul.rank(a)-Gichul.rank(b)).map(mustSrcLabel);
+   li.append(elem('small',labels.slice(0,2).join(', ')+(labels.length>2?' 외 '+(labels.length-2)+'문제':''),'course-source'));
+   facts.append(li);
+  }
+  root.append(facts);
+ }
+ const evidence=elem('details',undefined,'first-check');
+ evidence.append(elem('summary','문제를 풀 때 쓰는 개념과 예시 더 보기'));
+ evidence.ontoggle=()=>{
+  if(!evidence.open||evidence.childElementCount>1)return;
+  courseTable(box,plan.keys,evidence);
+  for(const [key,keys] of plan.extra)if(BASICS.box(key)!==box)courseTable(BASICS.box(key),keys,evidence);
+ };
+ root.append(evidence);
+ return root;
+}
 function partStart(x,box,own){
  const ids=new Set(own),custom=PART_STARTS[x.id];
  const intro=box.terms.find(t=>ids.has(t.id)&&t.word.startsWith('처음부터 읽기'));
@@ -1883,9 +2093,12 @@ function partStart(x,box,own){
  const example=box.examples.find(e=>ids.has(e.id)&&!e.ok)||box.examples.find(e=>ids.has(e.id));
  const card=elem('details',undefined,'first-lesson part-start');
  card.dataset.part=x.id;card.open=true;
- card.append(basicsLines('첫 강의 — '+title,undefined,'summary'));
+ card.append(basicsLines('파트 강의 — '+title,undefined,'summary'));
+ const plan=courseFor(x,box);
+ card.append(elem('small','이 파트 연습 '+plan.practice.length+'문제'+(plan.papers.length?' / 연결 기출 '+plan.papers.length+'문제':''),'course-count'));
  const after=elem('div'),lab=firstLab(PART_LABS[x.id]);
  if(lab)after.append(lab);
+ after.append(courseReview(x,box,plan));
  const question=box.terms.find(t=>ids.has(t.id)&&t.word.includes('?'));
  const recall=PART_RECALL[x.id]||(question&&[question.word.replace(/^궁금한 점:\s*/,''),question.mean]);
  if(example||recall){
@@ -1895,6 +2108,7 @@ function partStart(x,box,own){
   check.append(basicsLines(prompt,undefined,'summary'),basicsLines(answer,'b-mean'));
   after.append(check);
  }
+ if(plan.papers.length)after.append(firstLessonPapers(null,plan.papers));
  lessonSteps(card,steps,after);
  return card;
 }
@@ -1903,7 +2117,7 @@ function lessonSteps(card,steps,after){
  list.setAttribute('aria-live','polite');
  let count=0;
  const back=btn('이전',()=>draw(count-1)),more=btn('다음 단계',()=>draw(count+1),'primary');
- const all=btn('한 번에 보기',()=>draw(steps.length));
+ const all=btn(card.dataset.part?'시험 기준까지 펼치기':'한 번에 보기',()=>draw(steps.length));
  controls.append(back,more,all);
  function draw(n){
   count=Math.min(steps.length,Math.max(1,n));
@@ -1914,13 +2128,13 @@ function lessonSteps(card,steps,after){
  }
  card.append(list);if(steps.length>1)card.append(controls);card.append(after);draw(1);
 }
-function firstLesson(unit,insidePart=false){
+function firstLesson(unit){
  const box=conceptUnitMap(unit.id)?.box;
  const lesson=box&&globalThis.FIRST_LESSONS?.[box.slice(4)];
  if(!lesson)return null;
  const [title,why,steps,memory,trap,prompt,answer]=lesson;
  const wrap=elem('details',undefined,'first-lesson');
- wrap.append(elem('summary',(insidePart?'단원 강의와 기출 — ':'첫 강의 — ')+title));
+ wrap.append(elem('summary','단원 강의 — '+title));
  wrap.ontoggle=()=>{
   if(!wrap.open||wrap.childElementCount>1)return;
   const rest=elem('div');
@@ -1932,16 +2146,16 @@ function firstLesson(unit,insidePart=false){
  };
  return wrap;
 }
-function firstLessonPapers(box){
- const ids=Content.applyBoxEntries().filter(([id,b])=>b===box&&Gichul.known(id)).map(([id])=>id);
+function firstLessonPapers(box,partIds){
+ const ids=partIds?partIds.slice():Content.applyBoxEntries().filter(([id,b])=>b===box&&Gichul.known(id)).map(([id])=>id);
  ids.sort((a,b)=>Gichul.rank(a)-Gichul.rank(b));
  const local=ids.filter(id=>id.startsWith('gichul-local9'));
  const recent=local.filter(id=>Gichul.get(id).paper.year>=2022&&Gichul.get(id).paper.year<=2026);
  const root=elem('details',undefined,'first-check');
- root.append(elem('summary','단원 기출 연습 — '+ids.length+'문제'),
+ root.append(elem('summary',(partIds?'이 파트 기출 연습 — ':'단원 기출 연습 — ')+ids.length+'문제'),
   elem('p','앱 수록 지방직 '+local.length+'문제 중 2022~2026년 '+recent.length+'문제. 아래 연습은 점수와 풀이 기록에 남지 않아요.','status'));
  const select=elem('select'),out=elem('div');
- select.setAttribute('aria-label','단원 기출 선택');
+ select.setAttribute('aria-label',partIds?'파트 기출 선택':'단원 기출 선택');
  out.setAttribute('aria-live','polite');
  for(const id of ids){const option=elem('option',Gichul.title(Gichul.get(id)));option.value=id;select.append(option);}
  // 최신순 목록을 유지하되 계산과 개념이 직접 이어지는 회차부터 제시한다.
@@ -1972,7 +2186,7 @@ function firstLessonPapers(box){
    for(const b of choices)b.disabled=true;
    choices[q.a-1].classList.add('first-correct');
    feedback.replaceChildren(elem('strong',q.a===i+1?'정답이에요.':'다시 짚어 봐요. 선택한 보기 '+(i+1)+'번'),
-    elem('p',Gichul.explanation(paper,q)),elem('small',Gichul.source(paper,q)));
+    elem('p',courseExplanation(id,Gichul.explanation(paper,q))),elem('small',Gichul.source(paper,q)));
   },'first-choice'));
   out.replaceChildren(...questionNodes(q.q),...choices,feedback);
  });
@@ -2027,18 +2241,26 @@ function renderConceptPart(x,body){
  if(u.subject==='정보보호론')body.append(gichulNote());
  const own=x.part?m.parts?.[x.id]?.own||[]:m.rest||[],also=x.part?m.parts?.[x.id]?.also||[]:[];
  // 이어 읽기, 문제 해설에서 돌아오기, 다음 개념으로 진입 모두 같은 파트 강의와 정규 풀이를 쓴다.
- const start=x.part&&partStart(x,box,own),unitLesson=firstLesson(u,true);
+ const start=x.part&&partStart(x,box,own);
  if(start)body.append(start,conceptSolveButton(x));
- if(unitLesson)body.append(unitLesson);
- const sum=box.summaries?.[x.id];
- {const first=inUnit[0]?.id===x.id,mb=mustBlock(box,{open:first&&!sum&&!start,again:!first});if(mb)body.append(mb);}
- if(sum){const summary=conceptSummary(x.title,sum);summary.open=!start;body.append(summary);}
- if(x.part&&u.parts[0]===x.part&&m.intro?.length){const s=conceptSection('이 장 들어가기',box,new Set(m.intro),'concept-intro');s.d.open=!sum&&!start;body.append(s.d);}
- const lesson=box.lessons?.[x.id];if(lesson)body.append(conceptLesson(lesson,!sum&&!start));
+ const reference=elem('details',undefined,'course-reference');
+ reference.append(elem('summary','기존 요약과 상세 설명 참고하기'));
+ const archive=start?reference:body;
+ let sum=box.summaries?.[x.id];
+ if(x.id==='sq07-5'&&sum){
+  sum=structuredClone(sum);
+  const group=sum.find(g=>g.table?.rows[0]?.[0]?.includes('SSO'));
+  if(group){group.table.rows[0][2]='인증이 뚫리면 허용된 여러 서비스가 함께 위험해진다.';group.hooks[0]='로그인 통합과 권한 부여는 별개';}
+ }
+ {const first=inUnit[0]?.id===x.id,mb=mustBlock(box,{open:first&&!sum&&!start,again:!first});if(mb)archive.append(mb);}
+ if(sum){const summary=conceptSummary(x.title,sum);summary.open=!start;archive.append(summary);}
+ if(x.part&&u.parts[0]===x.part&&m.intro?.length){const s=conceptSection('이 장 들어가기',box,new Set(m.intro),'concept-intro');s.d.open=!sum&&!start;archive.append(s.d);}
+ const lesson=box.lessons?.[x.id];if(lesson)archive.append(conceptLesson(lesson,!sum&&!start));
  const main=conceptSection(sum?'자세한 설명: '+x.title:lesson?'요약 정리: '+x.title:x.title,box,new Set(own));main.d.open=!lesson&&!sum&&!start;main.d.dataset.rule=m.box;
  if(!main.n)main.d.append(elem('p','이 파트만의 새 개념은 없어요. 아래 앞 파트에서 본 개념을 다시 확인해요.','status'));
- globalThis.StudyPrivateBook?.mount(main.d,m.box);body.append(main.d);
- if(also.length){const s=conceptSection('앞 파트에서 본 개념 '+also.length+'줄 다시 보기',box,new Set(also),'b-more concept-also');body.append(s.d);}
+ globalThis.StudyPrivateBook?.mount(main.d,m.box);archive.append(main.d);
+ if(also.length){const s=conceptSection('앞 파트에서 본 개념 '+also.length+'줄 다시 보기',box,new Set(also),'b-more concept-also');archive.append(s.d);}
+ if(start)body.append(reference);
  conceptNav(x,body,!!start);
 }
 // 파트 화면 위: 목록(기록을 쌓지 않고 목록으로 바꾼다).
@@ -2079,7 +2301,7 @@ function openBasics(partId){basicsPart=partId;basicsFrom=view==='concepts'?'conc
 function renderBasics(){
  const body=$('#basicsBody');body.replaceChildren();
  const cx=conceptItem(basicsPart),cm=cx&&conceptUnitMap(cx.unit.id);
- if(cm){const names=Content.needBoxes([cm.box]);if(!Content.ready(names)){$('#basicsTitle').textContent='기초 개념: '+cx.title;renderContentLoad(body,'',names,null);return;}renderConceptPart(cx,body);timerShow('b:'+basicsPart,basicsLimit(body));return;}
+ if(cm){const names=courseChunks(cx,cm);if(!Content.ready(names)){$('#basicsTitle').textContent='기초 개념: '+cx.title;renderContentLoad(body,'',names,null);return;}renderConceptPart(cx,body);timerShow('b:'+basicsPart,basicsLimit(body));return;}
  const p=PARTS.part(basicsPart);
  if(!p){$('#basicsTitle').textContent='기초 개념';body.append(elem('p','파트를 찾지 못했어요. 뒤로 가서 파트를 다시 골라 주세요.','status'));return;}
  const rules=partBasics(p),u=PARTS.unitOf(p.id);$('#basicsTitle').textContent='기초 개념: '+p.title;
@@ -2097,8 +2319,18 @@ function renderBasics(){
  body.append(btn('이 파트 문제 풀기',()=>openScope({subject:u.subject,topic:'',round:'part-'+p.id},false,p.id),'primary basics-solve'));
  timerShow('b:'+basicsPart,basicsLimit(body));
 }
+// 기출 원문, 공식 정답, 저장해 둔 시도는 유지하고 보기 비교에서 빠진 번호만 보충한다.
+function courseExplanation(id,text){
+ return id==='gichul-local9-2018-security-07'?text.replace('② / ④의 죽음의 핑','②, ③, ④에 포함된 죽음의 핑'):text;
+}
 // Explanation page after grading: result first, explanation folded (opening it earns +1 minute), skippable.
 function renderFeedback(root,card,quiz,lesson,label,after){
+ if(card.id==='gichul-local9-2018-security-07')quiz={...quiz,explanation:courseExplanation(card.id,quiz.explanation||card.explanation||'')};
+ if(card.id==='secq-is07-032'&&quiz.explanation){
+  quiz={...quiz,explanation:quiz.explanation
+   .replace('최초 인증 하나만 통과하면 모든 서버와 사이트에 접속할 수 있다는 것이다. 최초 인증 정보가 새면 공격자도 묶여 있는 서버 전부에 들어갈 수 있다.','최초 인증이 침해되면 해당 계정에 허용된 여러 서비스에 피해가 이어질 수 있다는 점이다.')
+   .replace('한 번으로 다 열리므로, 그 한 번이 뚫리면 다 뚫린다.','인증은 공유해도 업무별 권한은 다를 수 있다.')};
+ }
  const f=data.quizFeedback,reviewId=feedbackReviewId(f),correct=quiz.type==='text'?quiz.answers.join(' / '):quiz.choices[quiz.correctIndex];
  root.append(elem('p','채점 결과와 해설','eyebrow'));
  const banner=elem('div',undefined,'result-banner result-'+f.result);

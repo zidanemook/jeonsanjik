@@ -686,14 +686,20 @@ run("openScope({subject:'한국사',round:'lecture-02'})");
  const literal=run("mustBlock({must:{lines:[{text:'본문',hook:'<b>고리</b>',src:[]}]}})");
  assert.equal(literal.children[1].children[0].children[1].textContent,'고리: <b>고리</b>','고리는 HTML이 아닌 문자열로 표시');
 }
-// v501: 정보보호론 파트는 요약(summaries)을 맨 위에 펼치고, 외울 것, 차근차근 설명, 기존 줄('자세한 설명: ')은 모두 접는다.
+// v508: 파트 강의는 펼치고 단원 전체 요약과 기존 줄은 참고 자료로 접는다.
 {
  const has=(n,c)=>String(n.className||'').split(' ').includes(c)||n.classes.has(c);
  for(const pid of ['sq06-1','sq06-2','sq06-3']){
   run('openBasics('+JSON.stringify(pid)+')');
-  const body=nodes.get('#basicsBody'),details=body.children.filter(n=>n.tag==='details');
+  const body=nodes.get('#basicsBody'),start=body.children.find(n=>has(n,'part-start')),reference=body.children.find(n=>has(n,'course-reference'));
+  assert.ok(start?.open&&start.dataset.part===pid,pid+' 해당 파트 강의만 펼침');
+  assert.ok(start.all.some(n=>has(n,'course-review')),pid+' 시험 기준과 보기 비교');
+  assert.ok(!body.children.some(n=>has(n,'first-lesson')&&n!==start),'다른 단원 강의 섞임');
+  assert.ok(has(body.children[body.children.indexOf(start)+1],'basics-solve'),'강의 다음에 정규 문제 풀기');
+  assert.ok(reference&&!reference.open,pid+' 기존 자료 접힘');
+  const details=reference.children.filter(n=>n.tag==='details');
   const sum=details.find(n=>has(n,'b-summary')),lesson=details.find(n=>has(n,'b-steps')),main=details.find(n=>n.children[0]?._text.startsWith('자세한 설명: '));
-  assert.ok(sum&&sum.open,pid+' 요약은 펼침');assert.ok(sum.children[0]._text.startsWith('요약: '),pid+' 요약 제목');
+  assert.ok(sum&&!sum.open,pid+' 요약은 참고 자료에 접힘');assert.ok(sum.children[0]._text.startsWith('요약: '),pid+' 요약 제목');
   assert.ok(sum.children.some(n=>n.tag==='h4'),pid+' 요약 소제목');
   assert.ok(main&&!main.open,pid+' 자세한 설명은 접힘');assert.ok(details.indexOf(sum)<details.indexOf(main),'요약이 먼저');
   const must=details.find(n=>has(n,'b-must'));assert.ok(!must||!must.open,pid+' 외울 것은 접힘');

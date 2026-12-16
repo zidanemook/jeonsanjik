@@ -732,6 +732,17 @@ body:not([data-view="home"]) .sync-line { display:none; }
 .first-lesson ol { padding-left:1.6em; }
 .part-start + .basics-solve { display:block; width:100%; margin:12px 0 18px; min-height:48px; }
 .part-start li { white-space:pre-wrap; }
+.course-count { display:block; margin-top:8px; color:var(--ink-neutral-d1d7e0); }
+.course-source { display:block; font-size:0.84em; color:var(--ink-neutral-d1d7e0); }
+.course-review h3 { font-size:1.08em; margin:20px 0 8px; border-top:1px solid var(--line-blue-535d6b); padding-top:14px; }
+.course-key { margin:14px 0 4px; color:var(--line-success-82d6a4); }
+.course-line { margin:0 0 8px; }
+.course-review ul { padding-left:1.15em; margin:0; }
+.course-review .course-traps { list-style:none; padding-left:0; }
+.course-review .course-facts li:last-child,.course-review .course-traps li:last-child { color:inherit; font-weight:inherit; }
+.course-review .first-check { overflow-x:auto; }
+.course-reference { margin-top:16px; }
+.course-reference > summary { cursor:pointer; padding:12px 0; }
 .first-lesson li { padding:5px 0; }
 .first-lesson li:last-child { color:var(--line-success-82d6a4); font-weight:700; }
 .first-controls { display:flex; flex-wrap:wrap; gap:6px; margin:14px 0; }
