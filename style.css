@@ -723,6 +723,26 @@ body:not([data-view="home"]) .sync-line { display:none; }
 
 /* Step-by-step screens (v28) */
 .menu-list { display:grid; gap:12px; margin:16px 0; }
+.first-lesson {
+  min-width:0; padding:14px 16px; line-height:1.7; overflow-wrap:anywhere;
+  border:1px solid var(--line-blue-535d6b); border-radius:14px;
+  background:var(--surface-blue-111318);
+}
+.first-lesson summary { cursor:pointer; font-weight:700; color:var(--ink-neutral-d4e5ff); }
+.first-lesson ol { padding-left:1.6em; }
+.first-lesson li { padding:5px 0; }
+.first-lesson li:last-child { color:var(--line-success-82d6a4); font-weight:700; }
+.first-controls { display:flex; flex-wrap:wrap; gap:6px; margin:14px 0; }
+.first-controls button { flex:auto; min-height:44px; padding:8px; font-size:15px; }
+.first-check { border-top:1px solid var(--line-blue-535d6b); padding-top:12px; margin-top:14px; }
+.first-check select { width:100%; min-height:44px; margin:8px 0; font-size:16px; }
+.first-check p,.first-choice { white-space:pre-wrap; }
+.first-choice { width:100%; margin:4px 0; text-align:left; overflow-wrap:anywhere; }
+.first-choice:disabled { opacity:1; }
+.first-choice.first-correct { border:2px solid var(--line-success-82d6a4); }
+.first-lab { margin:16px 0; padding:12px; background:var(--surface-success-183b2b); border-radius:10px; }
+.first-lab input { display:block; width:100%; min-height:40px; margin:0; }
+.first-lab output { display:block; white-space:pre-wrap; font-variant-numeric:tabular-nums; }
 .menu-item { display:flex; flex-direction:column; align-items:flex-start; gap:4px; width:100%; min-height:64px; padding:16px 18px; text-align:left; }
 .menu-item strong { font-size:19px; }
 .menu-item span { color:var(--ink-neutral-d1d7e0); font-size:14px; line-height:1.5; }

@@ -1,1 +1,1 @@
-globalThis.APP_BUILD='chagog-v505-no-parts-status';
+globalThis.APP_BUILD='chagog-v506-first-lessons';
