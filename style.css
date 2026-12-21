@@ -1406,3 +1406,35 @@ body[data-view="quiz"] main { padding-top:14px; }
 .ko-seats button[aria-pressed=false] { border:1px dashed currentColor; background:transparent; }
 .ko-seats p { font-weight:700; margin:12px 0 4px; }
 .ko-seats small { display:block; }
+.ko-guide { padding:12px; margin:10px 0; }
+.ko-guide > summary { font-size:1.03em; }
+.ko-guide:not([open]) > summary span { display:none; }
+.ko-guide .ko-point { margin-top:8px; }
+.ko-guide .ko-node { padding:7px; }
+.ko-guide .ko-connector { height:22px; }
+.ko-actions { display:flex; flex-wrap:wrap; margin:10px 0 0; }
+.ko-actions button { flex:1 0 auto; padding-inline:8px; }
+.ko-actions button[aria-expanded=true] { border-color:currentColor; background:var(--surface-blue-344963); color:var(--line-success-82d6a4); }
+.ko-guide > .ko-switch,.ko-check { margin-top:12px; }
+.ko-guide [hidden] { display:none !important; }
+.ko-check .ko-reveal { margin-top:6px; padding-top:6px; }
+.ko-venn .ko-live { padding:8px; }
+.ko-charts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin:8px auto; }
+.ko-charts > div { background:var(--surface-blue-111318); border-radius:10px; padding:4px; }
+.ko-charts small,.ko-conversion small { display:block; line-height:1.45; }
+.ko-charts .ko-svg { margin-bottom:3px; }
+.ko-charts .ko-segments .ko-line-1 { fill:none; opacity:1; }
+.ko-segments .ko-line-0,.ko-segments .ko-line-1 { stroke-width:6; stroke-linecap:butt; }
+.ko-charts .ko-segments .ko-line-2 { stroke-dasharray:2 3; stroke-width:1; color:var(--ink-neutral-d4e5ff); }
+.ko-conversion { margin-top:8px; border-top:1px solid var(--line-blue-535d6b); padding-top:6px; }
+.ko-conversion b { color:var(--ink-warm-ffe3a1); }
+.ko-reference { overflow-wrap:anywhere; word-break:keep-all; }
+.ko-reference details { margin:0; padding:0; border:none; border-top:1px solid var(--line-blue-535d6b); }
+.ko-reference summary { cursor:pointer; line-height:1.5; }
+.ko-reference .ko-group > summary,.ko-reference .ko-entry > summary,.ko-reference .ko-more > summary { padding:11px 0; font-size:1rem; }
+.ko-reference .ko-entry > summary { font-weight:500; color:var(--ink-neutral-d4e5ff); }
+.ko-reference .ko-more > summary { font-size:.93em; color:var(--line-success-82d6a4); }
+.ko-reference .ko-group[open] { padding-bottom:8px; }
+.ko-reference .ko-entry { margin-left:8px; }
+.ko-reference .ko-entry[open] > summary { color:var(--ink-warm-ffe3a1); }
+.ko-reference .ko-scroll { overflow-x:auto; }
