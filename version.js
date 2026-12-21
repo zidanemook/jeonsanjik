@@ -1,1 +1,1 @@
-globalThis.APP_BUILD='chagog-v512-access-control';
+globalThis.APP_BUILD='chagog-v513-computer-examples';

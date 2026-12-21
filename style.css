@@ -730,6 +730,32 @@ body:not([data-view="home"]) .sync-line { display:none; }
 }
 .first-lesson summary { cursor:pointer; font-weight:700; color:var(--ink-neutral-d4e5ff); }
 .first-lesson ol { padding-left:1.6em; }
+.cg-example {
+  margin:14px 0; border-block:1px solid var(--line-blue-535d6b); padding:10px 0;
+  color:var(--ink-neutral-fff); word-break:keep-all; overflow-wrap:anywhere; line-height:1.55;
+}
+.cg-example summary { cursor:pointer; font-weight:700; color:var(--ink-neutral-d4e5ff); }
+.cg-example table { table-layout:fixed; width:100%; border-collapse:collapse; margin:12px 0; font-size:.94em; }
+.cg-example caption { text-align:left; padding:0 0 6px; font-weight:600; color:var(--ink-neutral-d4e5ff); }
+.cg-example :is(th,td) { border:1px solid var(--line-blue-535d6b); padding:6px; text-align:center; }
+.cg-example th,.cg-grid tr:nth-child(odd) { background:var(--surface-blue-1b2028); }
+.cg-pairs th { width:32%; }
+.cg-pairs td { text-align:left; }
+.cg-arrow,.cg-point,.cg-product strong,.cg-factors tfoot { color:var(--line-success-82d6a4); font-weight:650; }
+.cg-example p { margin:8px 0; }
+.cg-example .cg-grid { font-size:14px; }
+.cg-example .cg-grid :is(th,td) { padding:4px 1px; }
+.cg-product { margin-top:14px; }
+.cg-operands { display:grid; grid-template-columns:1.55fr repeat(4,1fr); align-items:center; gap:4px; text-align:center; }
+.cg-operands button { min-width:0; padding:6px 0; min-height:44px; font-size:18px; }
+.cg-operands button[aria-pressed=true] { background:var(--surface-blue-344963); color:var(--line-success-82d6a4); border-color:currentColor; font-weight:700; }
+.cg-example .cg-factors { font-size:14px; font-variant-numeric:tabular-nums; }
+.cg-factors :is(th,td) { padding:5px 1px; }
+.cg-factors :is(thead,tbody) :is(th,td):nth-child(-n+2) { width:14%; }
+.cg-factors :is(thead,tbody) :is(th,td):nth-child(3) { width:33%; }
+.cg-factors td:last-child { font-family:monospace; letter-spacing:.05em; }
+.cg-zero { color:var(--ink-neutral-d1d7e0); }
+
 .part-start + .basics-solve { font-weight:700; background:var(--surface-blue-344963); display:block; width:100%; margin:12px 0 18px; min-height:48px; }
 .part-rule-title { display:block; margin:12px 0 2px; font-size:.88em; color:var(--line-success-82d6a4); }
 .part-rule { margin:0; padding:0; list-style:none; }
