@@ -734,6 +734,23 @@ body:not([data-view="home"]) .sync-line { display:none; }
 .part-rule-title { display:block; margin:12px 0 2px; font-size:.88em; color:var(--line-success-82d6a4); }
 .part-rule { margin:0; padding:0; list-style:none; }
 .part-start .part-rule li:last-child { padding:0; color:inherit; font-weight:500; }
+.word-guide,.dict-head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:10px 0; }
+.word-guide small,.security-dict small { color:var(--ink-neutral-d1d7e0); }
+.word-search { padding:7px 12px; font-weight:700; color:var(--ink-neutral-d4e5ff); border:1px solid var(--line-blue-535d6b); }
+button.security-word { display:inline; background:transparent; font:inherit; line-height:inherit; letter-spacing:inherit; color:inherit; border:none; padding:0; border-radius:2px; min-height:0; width:auto; text-align:inherit; white-space:inherit; word-break:inherit; overflow-wrap:anywhere; text-decoration:underline dotted; text-underline-offset:.23em; }
+button.security-word:hover,button.security-word:focus-visible { color:var(--line-success-82d6a4); text-decoration:underline; }
+.security-dict { box-sizing:border-box; width:min(94vw,520px); max-height:82vh; max-height:82dvh; padding:0 18px 18px; line-height:1.65; border-radius:18px; background:var(--surface-blue-1b2028); color:var(--ink-neutral-fff); border:1px solid var(--line-blue-535d6b); overflow:auto; overscroll-behavior:contain; word-break:keep-all; overflow-wrap:anywhere; }
+.security-dict::backdrop { background:var(--shadow-neutral-0006); }
+.security-dict .dict-head { position:sticky; top:0; justify-content:space-between; margin:0; padding:12px 0; background:var(--surface-blue-1b2028); }
+.security-dict .dict-head button { padding:8px 14px; }
+.security-dict input { width:100%; padding:11px; box-sizing:border-box; font-size:16px; border-radius:10px; }
+.dict-reading { margin:16px 0; padding:0 0 0 13px; border-left:3px solid var(--line-success-82d6a4); }
+.dict-reading h3 { font-size:1.15em; color:var(--line-success-82d6a4); }
+.dict-reading h3,.dict-reading h4,.dict-reading p { margin:8px 0; }
+.dict-reading .part-names { margin:6px 0; }
+.dict-results { margin-top:14px; }
+.dict-result { display:block; width:100%; text-align:left; padding:13px 10px; margin-top:6px; font-size:1em; word-break:keep-all; overflow-wrap:anywhere; }
+.dict-result small { margin-left:8px; }
 .security-example { margin:16px 0; padding:0 0 0 12px; border-left:3px solid var(--line-success-82d6a4); line-height:1.75; word-break:keep-all; overflow-wrap:anywhere; }
 .security-example h3 { margin:0 0 8px; color:var(--line-success-82d6a4); font-size:1.03em; }
 .security-example h4 { margin:16px 0 4px; color:var(--ink-neutral-d4e5ff); font-size:1em; }
