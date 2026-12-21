@@ -1,1 +1,1 @@
-globalThis.APP_BUILD='chagog-v513-computer-examples';
+globalThis.APP_BUILD='chagog-v514-korean-visuals';
