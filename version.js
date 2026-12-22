@@ -1,1 +1,1 @@
-globalThis.APP_BUILD='chagog-v517-dictionary-context';
+globalThis.APP_BUILD='chagog-v518-dictionary-practice';

@@ -663,7 +663,17 @@ run("openScope({subject:'한국사',round:'lecture-02'})");
   ['sq09-9','TCP/IP',['TCP/IP']],
   ['sq08-2','MAC(강제적)과 암호의 MAC',['강제적 접근제어','메시지 인증 코드']],
   ['sq10-8','객체 푸시 프로파일',['객체 푸시 프로파일']],
-  ['sq18-5','EAL4',['EAL(평가보증등급)']]
+  ['sq18-5','EAL4',['EAL(평가보증등급)']],
+  ['sq12-9','오탐과 미탐',['오탐과 미탐']],
+  ['sq12-9','오탐은 울림, 미탐은 조용함',['오탐','미탐']],
+  ['sq12-9','False Positive, False Negative',['오탐','미탐']],
+  ['sq14-9','장치 파일',['장치 파일']],
+  ['sq06-10','운영기준 준수 표시나',['운영기준 준수 표시']],
+  ['sq15-1','301 Moved Permanently다',['301 Moved Permanently']],
+  ['sq20-7','기본계획과 시행계획',['기본계획과 시행계획']],
+  ['sq21-1','기본계획',[]],
+  ['sq20-16','평가기관과 대상기관, 대상시스템',['평가기관','대상기관','대상시스템']],
+  ['sq21-6','관계중앙행정기관의 정보보호책임관',['관계 중앙행정기관','정보보호책임관']]
  ])assert.deepEqual(matches(id,text),titles,id+' '+text);
  for(const [id,key,full] of [
   ['sq03-2','IP','Initial Permutation'],['sq12-1','IP','Internet Protocol'],
@@ -674,6 +684,23 @@ run("openScope({subject:'한국사',round:'lecture-02'})");
   assert.equal(run("securityLookup('"+key+"','"+id+"').full.get('"+key+"')"),full);
   assert.equal(run("partNames('"+id+"','"+key+"').get('"+key+"')"),full);
  }
+}
+// 정보보호론 연습 해설 화면에서 보기와 설명을 모두 포함해 연결할 용어가 남아 있어야 한다.
+{
+ const missing=run(`(()=>{
+  const missing=[];
+  for(const [id,lesson] of Object.entries(PRACTICE_BANK)){
+   if(!id.startsWith('secq-'))continue;
+   const part=PARTS.partOf(id);
+   for(const q of lesson.variants){
+    const by=Practice.explainByChoice(q);
+    const nodes=by?[choiceExplanations(q,by,0)]:explanationParts(q.explanation||'');
+    if(!/^sq\\d/.test(part)||!nodes.some(node=>node.all.some(n=>n._text&&securityMatches(n._text,part).length)))missing.push(id);
+   }
+  }
+  return missing;
+ })()`);
+ assert.deepEqual(Array.from(missing),[],'정보보호론 사전 링크가 없는 연습 해설');
 }
 // v428 정보보호론 기초 개념: 9급 기출에 나온 줄만 노랗게(b-gichul) + '기출 N' 칩, 위에 안내 한 줄. 다른 과목 상자는 칠하지 않는다.
 {const has=(n,c)=>n.classes.has(c)||String(n.className||'').split(' ').includes(c),marks=()=>{const all=doc.querySelector('#basicsBody').all;return {hit:all.filter(n=>has(n,'b-gichul')).length,chips:all.filter(n=>has(n,'b-gichul-n')).map(n=>n.textContent),note:all.some(n=>has(n,'b-gichul-note'))};};
