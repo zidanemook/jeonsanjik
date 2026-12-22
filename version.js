@@ -1,1 +1,1 @@
-globalThis.APP_BUILD='chagog-v515-korean-brief';
+globalThis.APP_BUILD='chagog-v516-rbac-dictionary';

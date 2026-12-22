@@ -631,6 +631,18 @@ run("openScope({subject:'한국사',round:'lecture-02'})");
  run('openBasics('+JSON.stringify(pid)+')');assert.equal(run('view'),'basics');assert.equal(box.hidden,false,'기초 개념 화면에서 표시');assert.equal(run('timerKey'),'b:'+pid);assert.equal(run('timerLimit'),30);
  run("go('home')");assert.equal(box.hidden,true,'홈으로 가면 숨김');assert.equal(run('timerKey'),'');
  run("(()=>{const o=JSON.parse("+JSON.stringify(keep)+"),s=structuredClone(data);if(o.lastScopes)s.lastScopes=o.lastScopes;else delete s.lastScopes;if(o.practiceScope)s.practiceScope=o.practiceScope;else delete s.practiceScope;s.history=o.history;if(o.memo)s.memorizeShown=o.memo;else delete s.memorizeShown;if(o.memoAt)s.memorizeAt=o.memoAt;else delete s.memorizeAt;delete s.activePractice;delete s.quizFeedback;commit(s);syncMemorizeShown();paperCursor=null;go('home');})()");}
+// 정보보호론 사전에서 복합 용어를 먼저 찾고 문맥에 맞는 뜻을 연다.
+{
+ const lookup=(key,id)=>run('securityLookup('+JSON.stringify(key)+','+JSON.stringify(id)+')?.title');
+ const sentence='역할 계층을 두고 정적 직무 분리와 동적 직무 분리를 비교한다.';
+ assert.deepEqual(Array.from(run(JSON.stringify(sentence)+'.match(securityIndex().pattern)')),['역할 계층','정적 직무 분리','동적 직무 분리']);
+ for(const [key,title] of [['정적','정적 직무 분리'],['동적','동적 직무 분리'],['SSD','정적 직무 분리'],['DSD','동적 직무 분리']])assert.equal(lookup(key,'sq08-4'),title);
+ assert.equal(lookup('정적','sq09-8'),undefined);
+ assert.equal(lookup('정적 분석','sq13-11'),'정적, 동적 분석');
+ assert.equal(lookup('동적 분석','sq13-11'),'정적, 동적 분석');
+ assert.equal(run("partNames('sq08-4','SSD').get('SSD')"),'Static Separation of Duty');
+ assert.equal(run("partNames('cq07-1','SSD').get('SSD')"),'Solid-State Drive');
+}
 // v428 정보보호론 기초 개념: 9급 기출에 나온 줄만 노랗게(b-gichul) + '기출 N' 칩, 위에 안내 한 줄. 다른 과목 상자는 칠하지 않는다.
 {const has=(n,c)=>n.classes.has(c)||String(n.className||'').split(' ').includes(c),marks=()=>{const all=doc.querySelector('#basicsBody').all;return {hit:all.filter(n=>has(n,'b-gichul')).length,chips:all.filter(n=>has(n,'b-gichul-n')).map(n=>n.textContent),note:all.some(n=>has(n,'b-gichul-note'))};};
  const cx=run("conceptItems('정보보호론').find(x=>x.part).id"),part=run("conceptItems('정보보호론').find(x=>x.part).part.id");

@@ -3057,6 +3057,7 @@ function partNames(id,text){
   ECC:id.startsWith('cq')?'Error-Correcting Code':dict.ECC
  };
  if(security){
+  if(id.startsWith('sq08-'))Object.assign(local,{SSD:'Static Separation of Duty',DSD:'Dynamic Separation of Duty'});
   if(/^sq(03|06|20)-/.test(id))local.MAC='Message Authentication Code';
   if(/^sq10-[67]$/.test(id))local.MAC=/MAC\s*주소/.test(text)?dict.MAC:'Message Authentication Code';
   if(id==='sq19-6')local.MAC='Modification, Access, Creation';
@@ -3898,6 +3899,13 @@ const SECURITY_WORDS=[
  ["sq08-2","처음부터 읽기: 세 가지 정책",null,null,"tbt2"],
  ["sq08-5","처음부터 읽기: 보안 모델 넷",null,null,"tbt3"],
  ["sq08-4","처음부터 읽기: 최소 권한, 직무 분리, 속성 기반",null,null,"tbt4"],
+ ["sq08-4","역할 계층","장부를 읽는 ‘조회 담당’ 위에 ‘정산 담당’을 두었어요. 정산 담당은 읽기 권한을 **물려받고** 금액 수정도 할 수 있어요. 조회 담당은 수정할 수 없어요.","역할 상속/계층 RBAC"],
+ ["sq08-4","정적 직무 분리","**역할을 맡길 때** 막아요. 민지가 지출 요청을 맡았다면 승인 담당으로도 등록할 수 없어요. 두 역할 중 하나만 맡길 수 있어요.","SSD/정적 임무 분리/정적"],
+ ["sq08-4","동적 직무 분리","**역할을 사용할 때** 막아요. 민지는 지출 요청과 승인 역할을 모두 받을 수 있어요. 한 세션에서 요청 역할을 켜면 승인 역할은 동시에 켤 수 없어요.","DSD/동적 임무 분리/동적"],
+ ["sq08-4","세션","로그인해서 로그아웃할 때까지를 한 번의 근무로 생각해 보세요. 배정받은 역할 중 이번에 켠 역할의 권한만 쓸 수 있어요.",null],
+ ["sq08-4","역할","‘총무’라는 명찰에 장부 읽기와 영수증 등록 권한을 묶어 둬요. 명찰을 누구에게 줄지 정하는 게 **배정**, 지금 쓸 명찰을 고르는 게 **활성화**예요.","역할 배정/역할 활성화"],
+ ["sq08-4","연산","장부를 읽거나 금액을 수정하는 **동작**이에요. ‘장부 읽기’에서 장부는 대상이고 읽기가 연산이에요.",null],
+ ["sq08-4","배타적인 두 역할","지출 요청과 승인처럼 한 사람이 함께 처리하면 서로 견제하기 어려운 두 일이에요. 정적 분리는 **함께 맡는 것**을, 동적 분리는 **한 세션에서 동시에 쓰는 것**을 막아요.","상호 배타적 역할"],
  ["sq08-1","식별, 인증, 인가","호텔 예약자 이름을 말하면 식별, 신분증을 확인하면 인증, 객실 문만 열리게 정하면 인가예요.",null,"t1"],
  ["sq08-1","감사 추적, 책임 추적성","출입 기록을 시간순으로 따라가는 일이 감사 추적, 그 기록으로 누가 했는지 밝힐 수 있는 성질이 책임추적성입니다.",null,"t2"],
  ["sq08-1","주체, 객체","지훈이가 장부를 읽을 때 행동하는 지훈이가 주체, 읽히는 장부가 객체입니다.",null,"t3"],
@@ -4157,7 +4165,7 @@ const SECURITY_WORDS=[
  ["sq13-1","소극적, 적극적 공격","편지를 엿보기만 하는 경우와 글을 바꾸거나 전달을 방해하는 경우를 나누세요.",null,"t2"],
  ["sq13-4","사회공학","출입 장치가 멀쩡해도 사람이 속아 문을 열어 줄 수 있어요. 사람의 판단을 노리는 문제입니다.",null,"t3"],
  ["sq13-11","난독화, 패커","검사하는 입장에서 읽기 어려운 글과 포장된 물건은 확인할 대상이 다릅니다.",null,"t4"],
- ["sq13-11","정적, 동적 분석","설계도와 부품을 가만히 살펴보면 정적 분석, 격리된 시험실에서 움직임을 관찰하면 동적 분석입니다.",null,"t5"],
+ ["sq13-11","정적, 동적 분석","설계도와 부품을 가만히 살펴보면 정적 분석, 격리된 시험실에서 움직임을 관찰하면 동적 분석입니다.","정적 분석/동적 분석/동적","t5"],
  ["sq13-11","역공학 도구","완성품을 보고 내부 구성을 파악하는 정비사의 검사 도구입니다.",null,"t6"],
  ["sq13-1","트래픽 분석","편지 내용을 몰라도 어느 날 우편물이 부쩍 늘었는지 살펴볼 수 있어요.",null,"nat1"],
  ["sq13-1","재전송","이미 처리한 결제 요청이 또 도착하는 것처럼 이전 기록이 반복되는 상황입니다.",null,"nat2"],
@@ -4733,6 +4741,10 @@ function securityLookup(key,id,chip=false){
  if(!rows)return;
  const unit=id.startsWith('rest:')?'sq'+id.slice(-2):id.slice(0,4);
  if(!chip){
+  // ‘정적 RSA’나 ‘동적 요인’의 수식어만 보고 직무 분리 또는 프로그램 분석에 연결하지 않는다.
+  if(key==='정적'||key==='동적')return rows.find(r=>r.part===id);
+  if(key==='세션'&&id==='sq08-4')return rows.find(r=>r.part===id);
+  if(['역할','연산','SSD','DSD'].includes(key)&&unit!=='sq08')return;
   if(key==='MAC'&&id==='sq19-6')return;
   if(key==='MAC'){
    const title=unit==='sq08'?'강제적 접근제어':/^sq(10|11|12)/.test(id)?'네트워크 주소의 MAC':'메시지 인증 코드';
@@ -4780,6 +4792,7 @@ function linkSecurityWords(root,id){
   pattern.lastIndex=0;
   while((m=pattern.exec(str))){
    const word=m[0],start=m.index,prev=str[start-1]||'',next=str[pattern.lastIndex]||'';
+   if((word==='정적'||word==='동적')&&next&&next!=='은'&&!/^[,，.。)]/.test(next))continue;
    if(/[a-zA-Z0-9]/.test(word[0])&&/[a-zA-Z0-9]/.test(prev)||/[a-zA-Z0-9]$/.test(word)&&/[a-zA-Z0-9]/.test(next))continue;
    if(/^[가-힣]/.test(word)&&/[가-힣]/.test(prev))continue;
    if(/[가-힣]$/.test(word)&&/[가-힣]/.test(next)&&! /^(은|는|이|가|을|를|와|과|의|서|에|로|으로|까지|만|도|인|다|라|일|임|하|해|된|할|한|냐|부터|처럼|마다|보다|조차|끼리|란|이나|든|없이|인데|입니다|이면|이고|끼|상|이다|이라는|이라|용|형|별|들)/.test(str.slice(pattern.lastIndex)))continue;
