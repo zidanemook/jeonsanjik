@@ -3028,11 +3028,22 @@ const SECURITY_NAMES={
 };
 
 // 같은 철자라도 파트에 따라 뜻이 다른 약어는 여기서 구분한다.
+// 같은 약어라도 본문에 적힌 풀네임과 바로 옆 단서를 단원 기본값보다 우선한다.
+function securityMacName(id,before,after){
+ const definition=after.replace(/^\s*[은는이가]?\s*[(=:]?\s*/,'');
+ if(/^(?:주소|명부|필터|매체 접근|Media Access)/i.test(definition))return 'Media Access Control';
+ if(/^(?:강제적? 접근|Mandatory Access)/i.test(definition))return 'Mandatory Access Control';
+ if(/^(?:Protocol|(?:암호 블록 연결 기반 )?메시지 인증|Message Auth)/i.test(definition))return 'Message Authentication Code';
+ if(/(?:CBC(?:\([^)]*\))?\s*[-–]?|Cipher Block Chaining|메시지 인증 코드|암호의)\s*$/i.test(before))return 'Message Authentication Code';
+ if(id.startsWith('sq08-'))return 'Mandatory Access Control';
+ if(/^sq(?:10-(?:5|7|8)$|11-|12-)/.test(id))return 'Media Access Control';
+ return 'Message Authentication Code';
+}
 function partNames(id,text){
  const security=/^(sq\d|rest:secq-)/.test(id);
  const names=new Map(),dict=PART_NAMES;
  const local={
-  MAC:/^sq(01|02|05|09)-/.test(id)||/^sq10-[1-4]$/.test(id)||id==='sq10-6'&&text.includes('CBC-MAC')?'Message Authentication Code':id.startsWith('sq08-')?'Mandatory Access Control':dict.MAC,
+  MAC:dict.MAC,
   PC:/^cq(04|08)-/.test(id)?dict.PC:'Personal Computer',
   CA:id.startsWith('cq20-')?'Collision Avoidance':dict.CA,
   CD:id.startsWith('cq20-')?'Collision Detection':'Compact Disc',
@@ -3058,8 +3069,9 @@ function partNames(id,text){
  };
  if(security){
   if(id.startsWith('sq08-'))Object.assign(local,{SSD:'Static Separation of Duty',DSD:'Dynamic Separation of Duty'});
-  if(/^sq(03|06|20)-/.test(id))local.MAC='Message Authentication Code';
-  if(/^sq10-[67]$/.test(id))local.MAC=/MAC\s*주소/.test(text)?dict.MAC:'Message Authentication Code';
+  const first=text.search(/\bMAC\b/);
+  if(first>=0)local.MAC=securityMacName(id,text.slice(0,first),text.slice(first+3));
+  if(id.startsWith('sq03-'))local.IP='Initial Permutation';
   if(id==='sq19-6')local.MAC='Modification, Access, Creation';
   if(id==='sq19-4')local.BCP='Best Current Practice';
   if(id==='sq02-9')local.IR='Interagency Report';
@@ -3899,6 +3911,31 @@ const SECURITY_WORDS=[
  ["sq08-2","처음부터 읽기: 세 가지 정책",null,null,"tbt2"],
  ["sq08-5","처음부터 읽기: 보안 모델 넷",null,null,"tbt3"],
  ["sq08-4","처음부터 읽기: 최소 권한, 직무 분리, 속성 기반",null,null,"tbt4"],
+ ["sq03-2","초기 치환","번호표 순서에 맞춰 좌석을 다시 정하는 것처럼, 처음에 각 비트의 자리를 정해진 순서로 바꿔요.","IP/초기 자리 바꾸기"],
+ ["sq19-4","인터넷 모범 실무 지침","현장에서 따르기 좋은 절차를 정리한 안내서예요. BCP 55는 디지털 증거를 수집하고 보관할 때 참고하는 지침이에요.","BCP"],
+ ["sq10-7","무선망 인증자","학교 무선망의 출입구 역할이에요. 무선 접속점(AP)이 학생의 인증 요청을 인증 서버에 전달하고, 결과에 따라 통신을 허용해요.","인증자"],
+ ["sq10-7","네트워크 인증 서버","출입구에서 확인 요청을 받는 학생처처럼, 접속 자격을 확인해 그 결과를 알려 주는 서버예요.","인증 서버"],
+ ["sq10-8","객체 푸시 프로파일","블루투스로 전자 명함 같은 파일을 주고받을 때 두 기기가 따르는 약속이에요.","OPP"],
+ ["sq07-5","단말 상태 검사","건물에 들어가기 전 안전 장비를 확인하듯, 네트워크 접속 전에 기기의 보안 업데이트나 백신 상태를 점검해요."],
+ ["sq13-1","기술적 공격","시스템이나 통신을 노려요. 예를 들어 두 사람이 주고받는 메시지를 중간에서 바꾸는 경우예요."],
+ ["","대응 단계","사고가 번지지 않게 피해를 줄이는 때예요. 누수가 생기면 먼저 수도 밸브부터 잠그는 것과 같아요.","사고 대응"],
+ ["","입력값 검증","신청서를 접수할 때 날짜와 금액이 허용 범위에 드는지 확인하듯, 서버가 받은 데이터를 사용하기 전에 검사해요.","입력 검증"],
+ ["","논리 폭탄","특정 조건이 맞을 때 동작하는 악성 코드예요. 정해 둔 시각이 되어야 울리는 알람을 떠올리세요."],
+ ["","Base64","바이너리 데이터를 정해진 문자로 옮겨 쓰는 표현 방식이에요. 같은 표로 누구나 되돌릴 수 있어 비밀을 지켜 주지는 않아요."],
+ ["","항포렌식","현장에 남은 발자국을 알아보기 어렵게 만드는 것처럼 디지털 증거의 수집이나 분석을 방해하는 행위예요.","안티포렌식"],
+ ["","웹 서버","브라우저가 페이지를 요청하면 웹 서버가 내용을 보내 줘요. IIS는 이런 웹 서버 소프트웨어예요.","IIS"],
+ ["","사용자 계정","학교가 학생마다 학번을 주듯, 시스템에서 사람마다 따로 쓰는 신원과 이용 설정의 묶음이에요."],
+ ["","인젝션","신청서에 쓴 글을 직원이 업무 지시로 착각하는 상황이에요. 프로그램이 사용자가 입력한 자료를 명령으로 해석할 때 생겨요."],
+ ["","본인확인업무","신청한 사람이 실제 본인인지 확인하는 일이에요. 본인확인기관은 그 업무를 맡는 곳이에요."],
+ ["","인증심사","심사원이 요구 기준을 충족했는지 증거를 확인해요. 예를 들어 출입 관리 규정과 실제 출입 기록을 대조해요."],
+ ["","지능정보사회 종합계획","나라가 지능정보 기술을 어디에 어떻게 활용할지 정리한 계획이에요. 기출에서는 계획 이름, 담당자, 수립 주기를 짝지어 읽어요."],
+ ["","국가정보화 기본계획","과거 정보화 정책의 큰 방향을 정하던 계획이에요. 옛 기출을 풀 때는 문제에 인용된 당시 조문을 기준으로 읽어요."],
+ ["","보안 인식","비상구가 어디 있고 언제 써야 하는지 알듯, 보안이 왜 필요하고 내가 무엇을 해야 하는지 아는 거예요.","인식(Awareness)"],
+ ["","익명처리","다른 단서까지 합쳐도 합리적인 수단으로 특정인을 알아볼 수 없게 만드는 일이에요. 예를 들어 충분히 큰 집단의 전체 인원수만 남겨요."],
+ ["","로그인","도서관 회원증을 보여 주고 내 이름으로 이용을 시작하는 것과 같아요. 이용 중 남는 기록을 로그라고 해요."],
+ ["","로그아웃","공용 컴퓨터에서 내 이름으로 하던 작업을 끝내고 접속을 종료하는 거예요."],
+ ["","TCP/IP","택배를 보낼 때 목적지에 맞춰 배달 경로를 찾는 일과, 빠진 상자가 없는지 확인해 순서대로 받는 일을 나눠 생각해 보세요. 앞은 IP, 뒤는 TCP가 맡아요."],
+ ["","CBC-MAC","여러 장의 문서에 앞장의 확인 결과를 이어받아 마지막에 확인 도장 하나를 찍는다고 생각해 보세요. 받는 쪽은 같은 비밀키로 확인값을 대조해요."],
  ["sq08-4","역할 계층","장부를 읽는 ‘조회 담당’ 위에 ‘정산 담당’을 두었어요. 정산 담당은 읽기 권한을 **물려받고** 금액 수정도 할 수 있어요. 조회 담당은 수정할 수 없어요.","역할 상속/계층 RBAC"],
  ["sq08-4","정적 직무 분리","**역할을 맡길 때** 막아요. 민지가 지출 요청을 맡았다면 승인 담당으로도 등록할 수 없어요. 두 역할 중 하나만 맡길 수 있어요.","SSD/정적 임무 분리/정적"],
  ["sq08-4","동적 직무 분리","**역할을 사용할 때** 막아요. 민지는 지출 요청과 승인 역할을 모두 받을 수 있어요. 한 세션에서 요청 역할을 켜면 승인 역할은 동시에 켤 수 없어요.","DSD/동적 임무 분리/동적"],
@@ -4703,7 +4740,7 @@ let securityLexicon,securityDialog;
 function wordKey(s){return s.replace(/\s+/g,'').toLowerCase();}
 function securityIndex(){
  if(securityLexicon)return securityLexicon;
- const labels=new Map(),aliases=new Map();
+ const labels=new Map(),aliases=new Map(),spaced=new Set();
  function index(map,k,row){
   if(!map.has(k))map.set(k,[]);
   map.get(k).push(row);
@@ -4714,15 +4751,26 @@ function securityIndex(){
   if(scene){
    const clean=title.replace(/\([^()]*\)/g,'').trim();
    if(clean)names.add(clean);
-   for(const name of clean.split(/,\s*/))if(name.length>=2)names.add(name);
+   // '단일문자, 다중문자 치환'의 앞말만 떼면 다른 분야의 수식어에도 링크가 붙는다.
+   if(title==='단일문자, 다중문자 치환'){
+    names.add('단일문자 치환');names.add('다중문자 치환');
+   }else if(title!=='소극적, 적극적 공격'){
+    for(const name of clean.split(/,\s*/))if(name.length>=2)names.add(name);
+   }
    for(const m of title.matchAll(/\(([^()]+)\)/g))if(!/^(의사|현행|배경|시험의 원칙)/.test(m[1])&&/^[가-힣A-Za-z0-9. /-]{2,18}$/.test(m[1]))names.add(m[1]);
    if(extra)for(const name of extra.split('/'))names.add(name);
 
    if(title==='(의사)난수생성기')names.add('의사 난수 생성기');
-   for(const name of names)if(name.length>=2&&name.length<=26)index(aliases,name.replace(/\s/g,''),row);
+   if(title==='셸 코드')names.add('쉘 코드');
+   if(title==='EAL(평가보증등급)')for(let i=1;i<=7;i++)names.add('EAL'+i);
+   for(const name of names)if((name.length>=2||['웜','핫','뷰'].includes(name))&&name.length<=26){
+    const key=name.replace(/\s/g,'');
+    if(key!==name)spaced.add(key);
+    index(aliases,key,row);
+   }
   }
   const ref=part||(title==='상호 인정 약정'?'sq18-3':extra==='AS'?'sq07-6':'sq01-1');
-  row.full=partNames(ref,[title,...names,scene||''].join(' '));
+  row.full=partNames(ref,[title,...names,scene||''].join(' ').replace(/\bEAL[1-7]\b/g,'EAL'));
   if(extra?.split('/').includes('MAC'))row.full.set('MAC',title.startsWith('강제적')?'Mandatory Access Control':'Message Authentication Code');
   if(title==='네트워크 주소의 MAC')row.full.set('MAC','Media Access Control');
   row.key=wordKey([title,...names,...row.full.values()].join(' '));
@@ -4730,41 +4778,75 @@ function securityIndex(){
  });
  const pattern=Array.from(aliases.keys()).sort((a,b)=>b.length-a.length).map(name=>{
   const escaped=name.replace(/[.*+?^$()|[\]\\]/g,'\\$&');
-  return /^[가-힣]+$/.test(name)?[...name].join('[ \\t]*'):escaped;
+  // 짧은 단어를 글자별로 쪼개면 '공개키로 그 값을'에서 '로 그'까지 로그로 인식한다.
+  const flexible=spaced.has(name)||name.length>=4||/^(공개키|대칭키|세션키|해시값)$/.test(name);
+  return /^[가-힣]+$/.test(name)&&flexible?[...name].join('[ \\t]*'):escaped;
  }).join('|');
  securityLexicon={entries,labels,aliases,pattern:new RegExp(pattern,'g')};
  return securityLexicon;
 }
-function securityLookup(key,id,chip=false){
+function securityLookup(key,id,chip=false,before='',after='',full=''){
  const {aliases,labels}=securityIndex();
- const rows=chip?(labels.get(key)||labels.get(key.replace(/\([^()]*\)$/,''))):aliases.get(key.replace(/\s/g,''));
+ const compact=key.replace(/\s/g,'');
+ const rows=chip?(labels.get(key)||labels.get(key.replace(/\([^()]*\)$/,''))):aliases.get(compact);
  if(!rows)return;
  const unit=id.startsWith('rest:')?'sq'+id.slice(-2):id.slice(0,4);
  if(!chip){
   // ‘정적 RSA’나 ‘동적 요인’의 수식어만 보고 직무 분리 또는 프로그램 분석에 연결하지 않는다.
   if(key==='정적'||key==='동적')return rows.find(r=>r.part===id);
   if(key==='세션'&&id==='sq08-4')return rows.find(r=>r.part===id);
+  if(key==='웜')return rows.find(r=>r.title===(unit==='sq16'?'웜 사이트':'웜'));
+  if(key==='IP'&&unit==='sq03'&&!/^\s*주소/.test(after))return rows.find(r=>r.title==='초기 치환');
+  if(key==='BCP'&&(unit==='sq19'||/^\s*55\b/.test(after)))return rows.find(r=>r.title==='인터넷 모범 실무 지침');
+  if(key==='인증자'&&unit==='sq10')return rows.find(r=>r.title==='무선망 인증자');
+  if(compact==='인증서버'&&unit!=='sq07'&&!/커버로스|Kerberos|\bAS\b/.test(before+after))return rows.find(r=>r.title==='네트워크 인증 서버');
+  if(key==='영역'){
+   if(unit!=='sq07'||/관리\s*$/.test(before)||/FAR|FRR|곡선|면적/.test(before+after))return;
+   if(!/^sq07-[67]$/.test(id)&&!/(?:KDC|realm|커버로스|티켓|TGS|인쇄 서버)/i.test(before+after))return;
+  }
+  if(key==='뷰'&&unit!=='sq15')return;
+  if(key==='프로파일'&&unit!=='sq12'||compact==='추가정보'&&unit!=='sq20')return;
+  if(key==='열람'&&!/^sq(20|21)$/.test(unit)||key==='주체'&&/^sq(20|21)$/.test(unit))return;
+  if(/^(기술적|관리적|물리적)$/.test(key)&&!/^\s*(?:보호|보안|안전조치|통제|대책|조치|관리적|기술적|물리적|[0-9,/(]|$)/.test(after))return;
   if(['역할','연산','SSD','DSD'].includes(key)&&unit!=='sq08')return;
-  if(key==='MAC'&&id==='sq19-6')return;
   if(key==='MAC'){
-   const title=unit==='sq08'?'강제적 접근제어':/^sq(10|11|12)/.test(id)?'네트워크 주소의 MAC':'메시지 인증 코드';
-   return securityIndex().entries.find(row=>row.title===title&&!row.part);
+   if(id==='sq19-6')return;
+   const name=full||securityMacName(id,before,after);
+   return securityIndex().entries.find(row=>!row.part&&row.full.get('MAC')===name);
   }
   if(key==='RA')return rows.find(r=>r.title===(unit==='sq18'?'상호 인정 약정':'등록 기관'));
   if(key==='FTP'&&id==='sq18-4')return;
   if(key==='AS'&&unit!=='sq07'||key==='SET'&&unit!=='sq15'&&unit!=='sq10')return;
   if(key==='CC'&&unit!=='sq18'&&unit!=='sq17')return;
   if(key==='CA'&&id==='sq04-3')return;
-  if(['핫','미러','웜','콜드'].includes(key)&&unit!=='sq16')return;
-  if(key==='영역'&&unit!=='sq07'||key==='지배'&&unit!=='sq08'||key==='격자'&&unit!=='sq08')return;
+  if(['핫','미러','콜드'].includes(key)&&unit!=='sq16')return;
+  if((key==='지배'||key==='격자')&&unit!=='sq08')return;
   const special=rows.find(r=>!r.part);
   if(special)return special;
  }
  return rows.find(r=>r.part===id)||rows.find(r=>r.part.startsWith(unit))||rows[0];
 }
+function securityMatches(str,id,full=''){
+ const {pattern}=securityIndex(),seen=new Map(),links=[];
+ pattern.lastIndex=0;
+ let m;
+ while((m=pattern.exec(str))){
+  const word=m[0],start=m.index,end=pattern.lastIndex,prev=str[start-1]||'',next=str[end]||'';
+  if((word==='정적'||word==='동적')&&next&&next!=='은'&&!/^[,，.。)]/.test(next))continue;
+  if(/[a-zA-Z0-9]/.test(word[0])&&/[a-zA-Z0-9]/.test(prev)||/[a-zA-Z0-9]$/.test(word)&&/[a-zA-Z0-9]/.test(next))continue;
+  if(/^[가-힣]/.test(word)&&/[가-힣]/.test(prev))continue;
+  const after=str.slice(end,end+56);
+  if(/[가-힣]$/.test(word)&&/[가-힣]/.test(next)&&!/^(은|는|이|가|을|를|와|과|의|에|로|으로|까지|만|도|인|다|라|일|임|하|해|된|할|한|냐|부터|처럼|마다|보다|조차|끼리|란|이나|든|없이|입니다|끼|상|용|형|별|들)/.test(after))continue;
+  const row=securityLookup(word,id,false,str.slice(Math.max(0,start-56),start),after,full);
+  // 같은 문장 속 같은 약어도 뜻이 다르면 각각 열 수 있어야 한다.
+  if(!row||seen.get(word)===row)continue;
+  seen.set(word,row);links.push({word,start,end,row});
+ }
+ return links;
+}
 function linkSecurityWords(root,id){
  if(!document.createTreeWalker)return;
- const {pattern,labels}=securityIndex();
+ const {labels}=securityIndex();
  const trigger=(word,row)=>{
   const b=btn(word,e=>{
    e.preventDefault();e.stopPropagation();
@@ -4783,25 +4865,15 @@ function linkSecurityWords(root,id){
  const walker=document.createTreeWalker(root,4),nodes=[];
  for(let node=walker.nextNode();node;node=walker.nextNode()){
   const p=node.parentElement;
-  if(node.data.length<2||p.closest('button,a,input,textarea,select,code,pre,.part-names span,.course-source,.b-origin,.concept-nav,.status,.course-count,.word-guide'))continue;
+  if(p.closest('button,a,input,textarea,select,code,pre,.part-names span,.course-source,.b-origin,.concept-nav,.status,.course-count,.word-guide'))continue;
   nodes.push(node);
  }
  for(const node of nodes){
-  const str=node.data,output=[],seen=new Set();
-  let m,end=0;
-  pattern.lastIndex=0;
-  while((m=pattern.exec(str))){
-   const word=m[0],start=m.index,prev=str[start-1]||'',next=str[pattern.lastIndex]||'';
-   if((word==='정적'||word==='동적')&&next&&next!=='은'&&!/^[,，.。)]/.test(next))continue;
-   if(/[a-zA-Z0-9]/.test(word[0])&&/[a-zA-Z0-9]/.test(prev)||/[a-zA-Z0-9]$/.test(word)&&/[a-zA-Z0-9]/.test(next))continue;
-   if(/^[가-힣]/.test(word)&&/[가-힣]/.test(prev))continue;
-   if(/[가-힣]$/.test(word)&&/[가-힣]/.test(next)&&! /^(은|는|이|가|을|를|와|과|의|서|에|로|으로|까지|만|도|인|다|라|일|임|하|해|된|할|한|냐|부터|처럼|마다|보다|조차|끼리|란|이나|든|없이|인데|입니다|이면|이고|끼|상|이다|이라는|이라|용|형|별|들)/.test(str.slice(pattern.lastIndex)))continue;
-   if(seen.has(word))continue;
-   const row=securityLookup(word,id);
-   if(!row)continue;
-   seen.add(word);
-   if(start>end)output.push(str.slice(end,start));
-   output.push(trigger(word,row));end=pattern.lastIndex;
+  const str=node.data,output=[],full=node.parentElement.closest('.part-names b')?.nextElementSibling?.textContent;
+  let end=0;
+  for(const link of securityMatches(str,id,full)){
+   if(link.start>end)output.push(str.slice(end,link.start));
+   output.push(trigger(link.word,link.row));end=link.end;
   }
   if(output.length)node.replaceWith(...output,str.slice(end));
  }
@@ -4809,7 +4881,8 @@ function linkSecurityWords(root,id){
 function linkSecurityFeedback(root,cardId){
  if(!document.createTreeWalker)return;
  let part=PARTS.partOf(cardId);
- if(!part&&cardId.includes('-security-')&&Content.applyBox(cardId)){
+ // 기출의 partOf는 강의 ID(sq08-4)가 아닌 단원 ID(is08)일 수도 있다.
+ if(!/^sq\d/.test(part||'')&&cardId.includes('-security-')&&Content.applyBox(cardId)){
   const box=BASICS.box(Content.applyBox(cardId));
   if(box)part=conceptFor(box,BASICS.apply[cardId]?.use||[])?.id;
  }
@@ -4850,7 +4923,8 @@ function securityDictionary(id,selected){
   const q=wordKey(input.value);
   results.replaceChildren();
   const rows=q?entries.filter(r=>r.key.includes(q)):entries.filter(r=>r.part===id);
-  const rank=r=>Array.from(r.names).some(n=>wordKey(n)===q)?(r.part?1:0):r.part===id?2:r.part.startsWith(id.slice(0,4))?3:4;
+  const preferred=q&&securityLookup(/^[a-z0-9]+$/.test(q)?q.toUpperCase():q,id);
+  const rank=r=>r===preferred?-1:Array.from(r.names).some(n=>wordKey(n)===q)?(r.part?1:0):r.part===id?2:r.part.startsWith(id.slice(0,4))?3:4;
   if(q)rows.sort((a,b)=>rank(a)-rank(b));
   const lessons=q?conceptItems('정보보호론').filter(x=>wordKey(x.title).includes(q)):[conceptItem(id)].filter(Boolean);
   const related=lessons.map(x=>({title:x.title,part:x.id,full:partNames(x.id,x.title)}));

@@ -642,6 +642,38 @@ run("openScope({subject:'한국사',round:'lecture-02'})");
  assert.equal(lookup('동적 분석','sq13-11'),'정적, 동적 분석');
  assert.equal(run("partNames('sq08-4','SSD').get('SSD')"),'Static Separation of Duty');
  assert.equal(run("partNames('cq07-1','SSD').get('SSD')"),'Solid-State Drive');
+ const matches=(id,text)=>Array.from(run('securityMatches('+JSON.stringify(text)+','+JSON.stringify(id)+').map(x=>x.row.title)'));
+ for(const [id,text,titles] of [
+  ['sq08-4','정적 직무 분리와 동적직무분리',['정적 직무 분리','동적 직무 분리']],
+  ['sq08-4','동적 요인',[]],
+  ['sq01-2','로그인 후 로그아웃하면 로그가 남는다',['로그인','로그아웃','로그']],
+  ['sq06-1','공개키로 그 값을 확인한다',['공개키']],
+  ['sq20-1','기술 적용',[]],
+  ['sq13-1','기술적 공격',['기술적 공격']],
+  ['sq16-6','핫과 웜, 콜드',['핫 사이트','웜 사이트','콜드 사이트']],
+  ['sq13-1','웜',['웜']],
+  ['sq07-7','영역(realm)',['영역']],
+  ['sq07-4','곡선 아래 영역의 면적',[]],
+  ['sq10-7','인증자와 인증 서버',['무선망 인증자','네트워크 인증 서버']],
+  ['sq07-7','인증자와 인증 서버',['인증자','인증 서버']],
+  ['sq07-5','단말 상태 검사',['단말 상태 검사']],
+  ['sq12-7','상태 검사',['상태 검사']],
+  ['sq10-7','MAC 주소와 CBC-MAC',['네트워크 주소의 MAC','CBC-MAC']],
+  ['sq10-7','MAC 주소. 여기서 MAC은 Message Authentication Code이다.',['네트워크 주소의 MAC','메시지 인증 코드']],
+  ['sq09-9','TCP/IP',['TCP/IP']],
+  ['sq08-2','MAC(강제적)과 암호의 MAC',['강제적 접근제어','메시지 인증 코드']],
+  ['sq10-8','객체 푸시 프로파일',['객체 푸시 프로파일']],
+  ['sq18-5','EAL4',['EAL(평가보증등급)']]
+ ])assert.deepEqual(matches(id,text),titles,id+' '+text);
+ for(const [id,key,full] of [
+  ['sq03-2','IP','Initial Permutation'],['sq12-1','IP','Internet Protocol'],
+  ['sq19-4','BCP','Best Current Practice'],['sq16-7','BCP','Business Continuity Plan'],
+  ['sq08-2','MAC','Mandatory Access Control'],['sq05-5','MAC','Message Authentication Code'],
+  ['sq12-1','MAC','Media Access Control'],['sq06-1','RA','Registration Authority'],['sq18-3','RA','Recognition Arrangement']
+ ]){
+  assert.equal(run("securityLookup('"+key+"','"+id+"').full.get('"+key+"')"),full);
+  assert.equal(run("partNames('"+id+"','"+key+"').get('"+key+"')"),full);
+ }
 }
 // v428 정보보호론 기초 개념: 9급 기출에 나온 줄만 노랗게(b-gichul) + '기출 N' 칩, 위에 안내 한 줄. 다른 과목 상자는 칠하지 않는다.
 {const has=(n,c)=>n.classes.has(c)||String(n.className||'').split(' ').includes(c),marks=()=>{const all=doc.querySelector('#basicsBody').all;return {hit:all.filter(n=>has(n,'b-gichul')).length,chips:all.filter(n=>has(n,'b-gichul-n')).map(n=>n.textContent),note:all.some(n=>has(n,'b-gichul-note'))};};
