@@ -631,6 +631,17 @@ run("openScope({subject:'한국사',round:'lecture-02'})");
  run('openBasics('+JSON.stringify(pid)+')');assert.equal(run('view'),'basics');assert.equal(box.hidden,false,'기초 개념 화면에서 표시');assert.equal(run('timerKey'),'b:'+pid);assert.equal(run('timerLimit'),30);
  run("go('home')");assert.equal(box.hidden,true,'홈으로 가면 숨김');assert.equal(run('timerKey'),'');
  run("(()=>{const o=JSON.parse("+JSON.stringify(keep)+"),s=structuredClone(data);if(o.lastScopes)s.lastScopes=o.lastScopes;else delete s.lastScopes;if(o.practiceScope)s.practiceScope=o.practiceScope;else delete s.practiceScope;s.history=o.history;if(o.memo)s.memorizeShown=o.memo;else delete s.memorizeShown;if(o.memoAt)s.memorizeAt=o.memoAt;else delete s.memorizeAt;delete s.activePractice;delete s.quizFeedback;commit(s);syncMemorizeShown();paperCursor=null;go('home');})()");}
+// 산술 오른쪽 이동의 두 부호를 비교하고 논리, 순환과 구분한다.
+{
+ const rows=run("computerExample('cq02-19')").all.filter(n=>n.tag==='tr');
+ const table=rows.map(row=>row.children.map(c=>c.textContent+c.all.map(n=>n.textContent).join('')));
+ assert.deepEqual(table,[
+  ['처음','0001','1100'],
+  ['산술','0000','1110'],
+  ['논리','0000','0110'],
+  ['순환','1000','0110']
+ ]);
+}
 // 정보보호론 사전에서 복합 용어를 먼저 찾고 문맥에 맞는 뜻을 연다.
 {
  const lookup=(key,id)=>run('securityLookup('+JSON.stringify(key)+','+JSON.stringify(id)+')?.title');

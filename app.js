@@ -2080,7 +2080,7 @@ const PART_STARTS={
   "cq02-16": ["1.1×2³과 1.0×2²을 더하려면 먼저 지수를 맞춘다.","뒤를 0.1×2³으로 바꾸면 합은 10.0×2³, 정규화하면 1.0×2⁴이다. 곱셈에서는 지수끼리 더한다.","더할 땐 지수 맞춤, 곱할 땐 지수 더함."],
   "cq02-17": ["1001에서 오른쪽 두 번째 자리만 1로 만들고 싶다.","0010과 OR 하면 1011이다. 다시 지우려면 1101과 AND 한다. 값을 넣을 때는 해당 영역을 지우고 합친다.","켜는 OR은 1을 주고, 끄는 AND는 0을 준다."],
   "cq02-18": ["1010과 1001의 서로 다른 자리만 표시해 보자.","XOR 결과는 0011이다. 1인 위치만 다르다. 같은 마스크로 XOR을 두 번 하면 원래 값으로 돌아온다.","다르면 1로 손들기, 두 번 뒤집으면 제자리."],
-  "cq02-19": ["1100을 오른쪽으로 한 칸 옮길 때 왼쪽 빈자리에 무엇을 넣을까?","논리 이동은 0을 넣어 0110, 산술 이동은 부호를 복사해 1110이다. 회전은 밀려난 비트를 반대편에 넣는다.","논리는 0, 산술 우측은 부호, 회전은 꼬리 물기."],
+  "cq02-19": ["산술 오른쪽 이동은 맨 왼쪽에 항상 1을 넣을까?","아니요. 원래 맨 왼쪽 숫자(부호 비트)를 복사해요. 0으로 시작하면 0을, 1로 시작하면 1을 채워요.","오른쪽으로 한 칸 옮길 때 논리는 0, 산술은 맨 왼쪽, 순환은 맨 오른쪽."],
   "cq03-1": ["스위치 둘이 모두 켜져 있다. AND와 OR은 1인데 XOR은 왜 0일까?","AND는 모두 1, OR은 하나 이상 1, 두 입력 XOR은 서로 다를 때 1이다. NOT은 한 값을 뒤집는다.","다 켜야 AND, 하나라도 OR, 다를 때 XOR."],
   "cq03-2": ["출력을 0이나 1로 정하지 않고 선에서 빠질 수도 있다.","3상 게이트의 세 번째 상태는 높은 임피던스다. 하나만으로 모든 논리를 구성할 수 있는 범용 게이트는 NAND와 NOR이다.","낸드와 노어는 만능, 3상은 빠질 줄도 안다."],
   "cq03-3": ["참과 거짓만 있는 식에서는 1+1도 1이다. 여기서 더하기는 OR이다.","A+A=A이고 A AND A=A다. 반대값과 합치면 A+A′=1이고 A AND A′는 0이다.","A를 두 번 불러도 대답은 A 하나."],
@@ -3297,15 +3297,23 @@ const BINARY_ARITHMETIC_STEPS={
  "부호 없는 나눗셈":["11011(27) ÷ 101(5)을 해 볼게요. 앞의 110에서 101을 빼면 1이 남아요. 몫에 1을 써요.","다음 1을 내리면 11이에요. 101보다 작아서 못 빼니 몫에 0을 붙여 10이 돼요. 마지막 1을 내리면 111이에요. 101을 빼고 몫에 1을 붙여요.","몫은 101(5), 나머지는 10(2)예요. 십진수로 확인하면 5 × 5 + 2 = 27이에요."],
  "부호 있는 나눗셈":["1110 ÷ 0010을 4비트 2의 보수로 읽으면 −2 ÷ 2예요. 크기끼리 나누면 1이고 부호가 다르니 몫은 1111(−1)이에요. 부호 없는 수를 오른쪽으로 한 칸 옮기고 왼쪽을 0으로 채우면 2로 나눈 몫이 돼요."]
 };
+const SHIFT_STEPS={
+ "순환 시프트":["줄 맨 끝에 선 사람이 맨 앞으로 돌아오는 모습을 떠올려 보세요. 오른쪽 순환에서는 0001의 끝자리 1이 앞으로 돌아와 1000이 돼요. 왼쪽 순환에서는 맨 앞 숫자가 맨 뒤로 가요. 4비트라면 같은 방향으로 네 번 돌리면 처음 값으로 돌아와요."],
+ "산술 시프트":["4비트 2의 보수에서 맨 왼쪽은 부호 비트예요. 0001은 양수 1이고, 1100은 음수 −4예요."],
+ "산술 우측":["0001의 끝자리 1을 버리면 000이 남아요. 원래 맨 왼쪽의 0을 앞에 붙이면 0000이에요.","1100의 끝자리 0을 버리면 110이 남아요. 원래 맨 왼쪽의 1을 앞에 붙이면 1110이에요.","값을 2로 나누고 소수점 아래는 내림해요. 1은 0이 되고, −3은 −2가 돼요."],
+ "산술 좌측":["왼쪽으로 한 칸 밀고 오른쪽에 0을 붙여요. 0001(1)은 0010(2)이 돼요. 0100(4)은 두 배인 8이 4비트 부호 있는 수의 범위를 넘어 1000(−8)이 돼요. 이때 오버플로가 발생해요."],
+ "견주기":["논리 이동은 왼쪽으로 밀어도 오른쪽으로 밀어도 빈자리를 0으로 채워요."]
+};
 function courseReview(x,box,plan){
  const root=elem('section',undefined,'course-review');
  const heading=text=>root.append(elem('h3',text));
  heading('시험에서 가르는 기준');
  const notes=COURSE_NOTES[x.id]||[];
  const groups=[...notes.map(([h,t])=>({h,lines:[t]})),...(x.id==='sq07-5'?[]:plan.groups)];
+ const steps=x.id==='cq02-15'?BINARY_ARITHMETIC_STEPS:x.id==='cq02-19'?SHIFT_STEPS:null;
  for(const g of groups){
   root.append(basicsLines(g.h,'course-key','h4'));
-  const lines=x.id==='cq02-15'&&BINARY_ARITHMETIC_STEPS[g.h]||g.lines;
+  const lines=steps?.[g.h]||g.lines;
   for(const line of lines)root.append(basicsLines(line,'course-line'));
  }
  const compare=box.summaries?.[x.id]?.filter(g=>g.table)||[];
@@ -5074,7 +5082,7 @@ const COMPUTER_EXAMPLES={
  "cq02-16":["부동소수점 덧셈에서 단위 맞추기","첫 수~1.1₂ × 2³ = 12","둘째 수~1.0₂ × 2² = 0.1₂ × 2³ = 4","더한 값~10.0₂ × 2³ = 1.0₂ × 2⁴ = 16","만원과 천원을 한 단위로 맞추듯 작은 쪽의 지수를 큰 쪽에 맞춘 뒤 더합니다."],
  "cq02-17":["1010에서 오른쪽 두 자리 바꾸기","두 칸 지우기~1010 AND 1100 = 1000","새 값 01 넣기~1000 OR 0001 = 1001","AND의 0이 지우개, OR의 1이 켜는 스위치 역할을 합니다."],
  "cq02-18":["두 답안에서 다른 칸만 찾기","첫 답안~1011","둘째 답안~1001","XOR 결과~0010","오른쪽에서 두 번째만 달라요. 그 칸만 1인 0010으로 첫 답안을 다시 XOR하면 둘째 답안이 됩니다."],
- "cq02-19":["1001을 오른쪽으로 한 칸","논리 이동~0을 채워 0100","산술 이동~부호 1을 유지해 1100","오른쪽 순환~빠진 끝자리 1을 맨 앞으로 보내 1100","순환과 산술의 결과가 우연히 같아요. 1000에서는 각각 0100과 1100으로 달라집니다."],
+ "cq02-19":["오른쪽으로 한 칸","처음~0001~1100","산술~0000~1110","논리~0000~0110","순환~1000~0110","0001의 끝자리 1은 산술과 논리 이동에서는 사라져요. 순환할 때만 맨 앞으로 돌아와요."],
  "cq03-1":["스위치 A만 켰을 때","입력~A=1, B=0","AND~둘 다 켜야 하므로 0","OR~하나라도 켜지면 1","XOR~서로 달라서 1","둘 다 켜면 OR은 1이지만 XOR은 0이에요."],
  "cq03-2":["한 전선을 둘이 쓸 때","송신 허용~0이나 1을 전선에 출력","송신 중지~높은 임피던스 Z로 연결을 놓음","0도 전선을 구동하는 값입니다. Z는 다른 장치에 자리를 비켜주는 상태예요."],
  "cq03-3":["같은 스위치를 두 번 검사하면","A가 0~0 AND 0 = 0","A가 1~1 AND 1 = 1","입력이 어느 쪽이든 A AND A의 결과는 A입니다."],
@@ -5484,17 +5492,26 @@ function computerExample(id,showNames=false){
  const card=elem('details',undefined,'cg-example');
  card.open=true;
  card.append(elem('summary','예시로 보기 — '+title));
- const table=elem('table',undefined,'cg-pairs');
+ const shift=id==='cq02-19';
+ const table=elem('table',undefined,shift?'cg-shift':'cg-pairs');
  table.setAttribute('aria-label',title);
  for(const item of items){
-  const [label,value]=item.split('~');
-  const row=elem('tr'),head=elem('th',label),cell=elem('td');
+  const [label,...values]=item.split('~');
+  const row=elem('tr'),head=elem('th',label);
   head.scope='row';
-  value.split(' → ').forEach((part,i)=>{
-   if(i)cell.append(elem('span',' → ','cg-arrow'));
-   cell.append(document.createTextNode(part));
-  });
-  row.append(head,cell);table.append(row);
+  row.append(head);
+  for(const value of values){
+   const header=shift&&item===items[0],cell=elem(header?'th':'td');
+   if(header)cell.scope='col';
+   if(shift){
+    cell.append(elem('strong',value[0],'cg-arrow'),document.createTextNode(value.slice(1)));
+   }else value.split(' → ').forEach((part,i)=>{
+    if(i)cell.append(elem('span',' → ','cg-arrow'));
+    cell.append(document.createTextNode(part));
+   });
+   row.append(cell);
+  }
+  table.append(row);
  }
  card.append(table);
  const picture=COMPUTER_FIGURES[id];
