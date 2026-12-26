@@ -1,1 +1,1 @@
-globalThis.APP_BUILD='chagog-v519-shift';
+globalThis.APP_BUILD='chagog-v520-computer-dictionary';

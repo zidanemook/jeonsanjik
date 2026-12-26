@@ -1367,9 +1367,13 @@ function basicsTermSplit(terms,rule,split,apply){
 let hitNow=null;
 function withHits(box,fn){const prev=hitNow,id=Content.ruleOfBox(box);hitNow=id&&String(id).startsWith('sec-')?(globalThis.SEC_GICHUL_HITS||{})[id]||null:null;try{return fn();}finally{hitNow=prev;}}
 function hitMark(node,id){const n=hitNow&&id?hitNow[id]:0;if(!n)return;node.classList.add('b-gichul');node.append(elem('span','기출 '+n,'b-gichul-n'));}
-function basicsTerm(t){
+function displayedTerm(t){
  if(t.id==='tw15'&&t.word.includes('곱셈'))t={...t,word:'이진수 곱셈에서 왜 왼쪽으로 옮길까?',mean:'세로셈에서 한 자리씩 곱한 값을 부분곱이라고 해요. 이진수는 왼쪽으로 한 자리 갈 때마다 자릿값이 두 배가 됩니다.',rows:['① 1101 × 1011에서 1011은 8 + 2 + 1이에요. 4의 자리는 0이에요.','② 1101에 0을 하나 붙이면 2배, 세 개 붙이면 8배예요.','③ 1101 + 11010 + 1101000 = 10001111이에요.'],ex:'십진수로는 13 + 26 + 104 = 143이에요.'};
  if(t.id==='net3'&&t.word==='부스 알고리즘')t={...t,mean:'이진수에 1이 연달아 있을 때 덧셈과 뺄셈을 이용해 곱셈을 처리하는 방법이에요.',ex:'0111은 4 + 2 + 1이면서 8 − 1이에요. 그래서 3 × 7을 3 × 8에서 3을 빼서 구할 수 있어요.'};
+ return t;
+}
+function basicsTerm(term){
+ const t=displayedTerm(term);
  const h=elem('div',undefined,'b-term');const chip=elem('span',t.word+(t.hanja?'('+t.hanja+')':''),'b-chip');if(document.createTreeWalker){chip.dataset.entry=t.word;chip.dataset.term=t.id;}h.append(chip);hitMark(h,t.id);if(t.origin)h.append(elem('small',t.origin,'b-origin'));const out=[h,basicsLines(t.word==='SSO(통합 인증)'?'**한 번 인증**으로 여러 서비스에 접근한다. 최초 인증이 뚫리면 해당 계정이 이용할 수 있는 서비스가 함께 위험해진다.':t.mean,'b-mean')];
  {const ph=computerPhotos(t.id+'|'+t.word);if(ph)out.push(ph);}
  if(t.rows){const r=elem('div',undefined,'b-rows');for(const row of t.rows)r.append(basicsLines(row,undefined,'div'));out.push(r);}if(t.ex&&t.ex!=='—')out.push(basicsLines('예) '+t.ex,'b-ex'));if(hitNow?.[t.id])for(const n of out.slice(1))n.classList.add('b-gichul-cont');return out;}
@@ -1477,6 +1481,7 @@ function basicsSectionsIn(box,apply,mode,seen,partId){
 }
 function basicsDetails(summary,box,apply,mode,seen,partId){const d=elem('details',undefined,'lesson basics');d.append(elem('summary',summary),...basicsSections(box,apply,mode,seen,partId));const rule=Content.ruleOfBox(box);
  if(/^sec-is\d+$/.test(rule))linkSecurityWords(d,/^sq/.test(partId||'')?partId:'sq'+rule.slice(-2)+'-1');
+ if(/^com-cg\d+$/.test(rule))linkComputerWords(d,partId||'cq'+rule.slice(-2)+'-1',rule);
  globalThis.StudyPrivateBook?.mount(d,Content.ruleOfBox(box));return d;}
 function partBasics(p){return [...new Set(p.ids.map(basicsRuleFor).filter(r=>r&&Content.hasBox(r)))];}
 // 기초 개념 공부(v380, 사용자 2026-10-18 "기본개념만 따로 한번 보는게 시간 아낄거 같아서"): 과목 화면 → 단원별 파트 목록 → 파트 하나씩 읽기.
@@ -2081,8 +2086,8 @@ const PART_STARTS={
   "cq02-17": ["1001에서 오른쪽 두 번째 자리만 1로 만들고 싶다.","0010과 OR 하면 1011이다. 다시 지우려면 1101과 AND 한다. 값을 넣을 때는 해당 영역을 지우고 합친다.","켜는 OR은 1을 주고, 끄는 AND는 0을 준다."],
   "cq02-18": ["1010과 1001의 서로 다른 자리만 표시해 보자.","XOR 결과는 0011이다. 1인 위치만 다르다. 같은 마스크로 XOR을 두 번 하면 원래 값으로 돌아온다.","다르면 1로 손들기, 두 번 뒤집으면 제자리."],
   "cq02-19": ["산술 오른쪽 이동은 맨 왼쪽에 항상 1을 넣을까?","아니요. 원래 맨 왼쪽 숫자(부호 비트)를 복사해요. 0으로 시작하면 0을, 1로 시작하면 1을 채워요.","오른쪽으로 한 칸 옮길 때 논리는 0, 산술은 맨 왼쪽, 순환은 맨 오른쪽."],
-  "cq03-1": ["스위치 둘이 모두 켜져 있다. AND와 OR은 1인데 XOR은 왜 0일까?","AND는 모두 1, OR은 하나 이상 1, 두 입력 XOR은 서로 다를 때 1이다. NOT은 한 값을 뒤집는다.","다 켜야 AND, 하나라도 OR, 다를 때 XOR."],
-  "cq03-2": ["출력을 0이나 1로 정하지 않고 선에서 빠질 수도 있다.","3상 게이트의 세 번째 상태는 높은 임피던스다. 하나만으로 모든 논리를 구성할 수 있는 범용 게이트는 NAND와 NOR이다.","낸드와 노어는 만능, 3상은 빠질 줄도 안다."],
+  "cq03-1": ["왜 AND를 논리곱이라고 부를까?","0과 1을 곱한 결과와 같아요. 1 × 1만 1이고, 하나라도 0이면 0이에요. OR은 하나라도 1이면 1, 두 입력 XOR은 서로 다르면 1이에요.","NAND, NOR, XNOR는 각각 AND, OR, XOR의 최종 결과를 뒤집어요."],
+  "cq03-2": ["3상 게이트의 ‘3’은 무엇을 셀까?","출력선 하나가 가질 수 있는 세 상태예요. 0은 낮은 전압, 1은 높은 전압을 내보내요. Z(고임피던스)는 다른 장치가 선을 쓰도록 출력을 끊은 듯한 상태예요.","0은 ‘0이라고 말하기’, Z는 ‘말하지 않기’. 범용 게이트는 NAND와 NOR예요."],
   "cq03-3": ["참과 거짓만 있는 식에서는 1+1도 1이다. 여기서 더하기는 OR이다.","A+A=A이고 A AND A=A다. 반대값과 합치면 A+A′=1이고 A AND A′는 0이다.","A를 두 번 불러도 대답은 A 하나."],
   "cq03-4": ["AB+AB′는 B가 어느 값이든 A만 남는다.","공통 A를 묶으면 A(B+B′)=A다. 괄호 전체를 부정할 때는 드모르간 법칙에 따라 곱과 합도 맞바꾼다.","B든 아니든 A만 있으면 통과!"],
   "cq03-5": ["진리표에서 A=1, B=0인 한 줄만 1로 만들고 싶다.","그 줄의 최소항은 AB′다. 결과가 1인 줄의 최소항들을 더하거나 0인 줄의 최대항들을 곱해 함수를 만든다.","1인 줄은 곱해 더하고, 0인 줄은 더해 곱한다."],
@@ -3310,7 +3315,7 @@ function courseReview(x,box,plan){
  heading('시험에서 가르는 기준');
  const notes=COURSE_NOTES[x.id]||[];
  const groups=[...notes.map(([h,t])=>({h,lines:[t]})),...(x.id==='sq07-5'?[]:plan.groups)];
- const steps=x.id==='cq02-15'?BINARY_ARITHMETIC_STEPS:x.id==='cq02-19'?SHIFT_STEPS:null;
+ const steps={'cq02-15':BINARY_ARITHMETIC_STEPS,'cq02-19':SHIFT_STEPS,'cq03-1':GATE_STEPS,'cq03-2':GATE_STEPS}[x.id];
  for(const g of groups){
   root.append(basicsLines(g.h,'course-key','h4'));
   const lines=steps?.[g.h]||g.lines;
@@ -3352,6 +3357,7 @@ function courseReview(x,box,plan){
    if(glossary)evidence.append(glossary);
    linkSecurityWords(evidence,x.id);
   }
+  if(x.unit.subject==='컴퓨터일반')linkComputerWords(evidence,x.id);
  };
  root.append(evidence);
  return root;
@@ -4907,13 +4913,136 @@ function securityMatches(str,id,full=''){
  }
  return links;
 }
-function linkSecurityWords(root,id){
+// 컴퓨터일반은 이미 받은 단원 안에서만 본문에 링크를 붙인다.
+// 다른 단원의 용어 자료는 사용자가 사전을 검색할 때 불러온다.
+const GATE_STEPS={
+ '기본 셋':['AND(논리곱)는 0과 1을 곱한 값이라 AB라고 써요. OR(논리합)은 A + B라고 쓰지만, 두 입력이 모두 1이어도 결과는 1이에요. NOT(부정)은 A′로 쓰고 0과 1을 바꿔요.'],
+ 'XOR':['두 입력이 다르면 1이에요. A ⊕ B = AB′ + A′B예요. 입력이 여러 개면 두 개씩 계산해요. 1 ⊕ 1 ⊕ 1 = 0 ⊕ 1 = 1이에요. 그래서 1이 홀수 개일 때만 1이 남아요.'],
+ '범용 게이트':['NAND 한 종류만 여러 개 연결하면 NOT, AND, OR를 만들 수 있어요. 이 세 가지를 조합해 모든 논리식을 구현할 수 있어요. NOR도 마찬가지예요.'],
+ 'NAND로 만들기':['AND는 NAND의 결과를 다시 뒤집어서 만들어요. NAND가 두 개 필요해요. OR는 두 입력을 각각 뒤집은 뒤 NAND에 넣어요. (A′B′)′ = A + B이므로 세 개가 필요해요.'],
+ '3상 게이트':['출력선 하나가 0, 1, Z 중 한 상태가 돼요. 여기서는 제어 입력 C가 1일 때 켜지는 3상 버퍼를 써요. 켜면 데이터 A가 그대로 나가고, 끄면 A가 무엇이든 Z가 돼요.','임피던스는 전류가 흐르기 어려운 정도예요. 고임피던스(Z)에서는 출력에 전류가 거의 흐르지 않아 다른 장치가 선의 전압을 정해요.']
+};
+const GATE_ENTRIES=[
+ ['3상 게이트','3상태 게이트|Three-state gate|Tri-state gate','출력선 하나에 가능한 상태가 **0, 1, Z** 세 가지라서 3상이에요. 입력이 세 개라는 뜻이 아니에요. 두 장치가 선을 같이 쓰면 자기 차례가 아닌 장치는 Z로 물러나요.'],
+ ['3상 버퍼','3상태 버퍼|3-상태 버퍼|Tri-state buffer','마이크 스위치처럼 동작해요. 제어 입력이 1일 때 켜지는 버퍼라면, 켜면 데이터 0이나 1이 그대로 나가고 끄면 Z가 돼요.'],
+ ['임피던스','Impedance','전류의 흐름을 얼마나 방해하는지 나타내는 양이에요. 같은 전압이라면 임피던스가 클수록 전류가 적게 흘러요.'],
+ ['고임피던스','높은 임피던스|하이 임피던스|High impedance|High-Z|고저항|Z','임피던스는 전류가 흐르기 어려운 정도예요. **고임피던스(Z)**에서는 전류가 거의 흐르지 않아 다른 장치가 선의 전압을 정할 수 있어요. 0은 낮은 전압을 내보내는 상태예요.'],
+ ['제어 입력','Enable','마이크의 켜기 스위치에 해당해요. 데이터가 무엇인지와 별개로 그 데이터를 출력선에 내보낼지 결정해요.'],
+ ['범용 게이트','유니버설 게이트|Universal gate','**한 개가 아니라 한 종류**예요. 같은 모양의 블록을 여러 개 쓰듯 NAND만으로도 NOT, AND, OR를 모두 만들 수 있어요. NOR만으로도 가능해요.'],
+ ['AND','논리곱','A ∧ B 또는 AB로 써요. **0과 1의 곱셈**과 같아요. 스위치 두 개를 한 줄로 연결하면 둘 다 켜야 전등이 켜져요.'],
+ ['OR','논리합','A + B로 써요. 초인종을 두 곳 중 어디서 눌러도 소리가 나요. 둘 다 눌러도 출력은 1이에요.'],
+ ['NOT','인버터','A′로 써요. 0이면 1, 1이면 0으로 뒤집어요. 글자 위에 가로선을 그어도 같은 뜻이에요.'],
+ ['XOR','배타적 논리합|배타적 OR','A ⊕ B로 써요. 두 값이 다르면 1이에요. 세 입력은 두 개씩 계산해 보세요. 1 ⊕ 1 = 0, 이어서 0 ⊕ 1 = 1이에요.'],
+ ['NAND','부정 논리곱','(AB)′로 써요. AND를 계산한 뒤 한 번 뒤집어요. **모두 1일 때만 0**이에요. NAND 한 종류를 여러 개 연결해 다른 게이트도 만들 수 있어요.'],
+ ['NOR','부정 논리합','(A + B)′로 써요. OR를 계산한 뒤 한 번 뒤집어요. **모두 0일 때만 1**이에요.'],
+ ['XNOR','NXOR|배타적 논리합의 부정','(A ⊕ B)′로 써요. XOR의 최종 결과를 한 번 뒤집어요. 두 입력이 같으면 1이에요. 세 입력이 모두 1이면 XOR가 1이므로 XNOR는 0이에요.']
+];
+const COMPUTER_EXTRA_WORDS={
+ 'com-cg01':[
+  ['cq01-8','이진 접두어','KiB|MiB|GiB|Kibibyte|Mebibyte|Gibibyte','한 상자에 1,024개씩 포장해요. 1 KiB는 1,024바이트, 1 MiB는 1,024 KiB예요.'],
+  ['cq01-8','십진 접두어','kB|MB|GB|Kilobyte|Megabyte|Gigabyte','한 묶음이 1,000개예요. 1 kB는 1,000바이트, 1 MB는 1,000 kB예요.']
+ ],
+ 'com-cg08':[
+  ['cq08-3','스택','Stack','함수를 부를 때마다 새 메모지를 맨 위에 놓고, 함수가 끝나면 그 메모지를 치워요. 나중에 부른 함수부터 돌아와요.'],
+  ['cq08-3','힙 메모리','힙|Heap','필요할 때 공간을 빌려 쓰는 창고예요. 함수가 끝난 뒤에도 빌린 공간이 남을 수 있어요.'],
+  ['cq08-3','동적 할당','Dynamic allocation','프로그램 실행 중 필요한 크기를 정해 메모리를 확보하는 일이에요.']
+ ],
+ 'com-cg20':[
+  ['cq20-4','단방향','Simplex','라디오 방송처럼 한쪽에서만 보내요.'],
+  ['cq20-4','반이중','Half-duplex','무전기처럼 양쪽 다 말할 수 있지만 한 번에 한쪽씩 번갈아 보내요.'],
+  ['cq20-4','전이중','Full-duplex','전화처럼 양쪽이 동시에 말하고 들을 수 있어요.'],
+  ['cq20-18','직렬 전송','Serial transmission','문 하나를 한 명씩 통과하듯 비트를 한 줄로 차례로 보내요.'],
+  ['cq20-18','병렬 전송','Parallel transmission','문을 여러 개 열어 두듯 여러 선으로 비트를 동시에 보내요.'],
+  ['cq20-18','비동기 전송','Asynchronous transmission','문자마다 시작과 끝을 표시해요. 문자를 보내는 간격은 일정하지 않아도 돼요.']
+ ]
+};
+const computerLexicons=new WeakMap();
+function computerIndex(rule){
+ const box=BASICS.box(rule);
+ if(!box)return;
+ if(computerLexicons.has(box))return computerLexicons.get(box);
+ const unit='comq-'+rule.slice(4),map=conceptUnitMap(unit);
+ if(!map)return;
+ const entries=[],labels=new Map(),aliases=new Map(),owners=new Map();
+ for(const [id,p] of Object.entries(map.parts))for(const k of p.own)owners.set(k,id);
+ function add(part,title,names,scene,term){
+  const full=partNames(part,title),words=new Set([title,...names]);
+  const key=wordKey([title,...names,term?.origin||'',...full.values()].join(' '));
+  const row={part,title,names:words,scene,term,full,key,rule};
+  entries.push(row);
+  for(const name of words){
+   const compact=name.replace(/\s/g,'');
+   // 한 글자짜리 변수, 일반 수식어, 긴 질문은 검색과 표제어 버튼으로만 제공한다.
+   if(compact.length<2&&!['Z','힙'].includes(name)||compact.length>26||!/^[-가-힣a-zA-Z0-9.+/]+$/.test(compact))continue;
+   if(!aliases.has(compact))aliases.set(compact,row);
+  }
+  return row;
+ }
+ if(rule==='com-cg03'||rule==='com-cg07'){
+  for(const [title,extra,scene] of GATE_ENTRIES){
+   if(rule==='com-cg07'&&!['3상 버퍼','임피던스','고임피던스'].includes(title))continue;
+   add(rule==='com-cg07'?'cq07-15':/^(AND|OR|XOR|NOT|XNOR)$/.test(title)?'cq03-1':'cq03-2',title,extra.split('|'),scene);
+  }
+ }
+ for(const [part,title,extra,scene] of COMPUTER_EXTRA_WORDS[rule]||[])add(part,title,extra.split('|'),scene);
+ for(const original of box.terms){
+  const t=displayedTerm(original);
+  const title=t.word,part=owners.get(t.id)||'rest:'+unit;
+  let row=aliases.get(title.replace(/\s/g,''));
+  if(!row?.scene){
+   const names=[];
+   if(!/^(처음부터 읽기|궁금한 점)/.test(title)){
+    const plain=title.replace(/\([^()]*\)/g,'').trim();
+    if(plain!==title&&!plain.includes(','))names.push(plain);
+    if(plain.includes(','))for(const name of plain.split(/,\s*/)){
+     if(/^[A-Z][A-Za-z0-9./-]+$/.test(name)||/^[가-힣0-9 ]{3,16}$/.test(name)&&!/(여럿인|언어 번역 프로그램|기억장치 설계|데이터 구조)$/.test(name))names.push(name);
+    }
+    for(const m of title.matchAll(/\(([A-Z][A-Za-z0-9./-]+)\)/g))names.push(m[1]);
+   }
+   row=add(part,title,names,null,t);
+  }
+  labels.set(t.id,row);
+ }
+ const source=[...aliases.keys()].sort((a,b)=>b.length-a.length).map(k=>{
+  const escaped=k.replace(/[.+]/g,'\\$&');
+  if(/^[가-힣0-9]{3,}$/.test(k))return [...k].join('[ \\t]*');
+  const spaced=[...aliases.get(k).names].find(n=>n.includes(' ')&&n.replace(/\s/g,'')===k);
+  return spaced?spaced.replace(/[.+]/g,'\\$&').replace(/ +/g,'[ \\t]*'):escaped;
+ }).join('|');
+ const index={entries,labels,aliases,pattern:new RegExp(source,'g')};
+ computerLexicons.set(box,index);return index;
+}
+function computerMatches(str,index,id){
+ const links=[],seen=new Set();
+ for(const m of str.matchAll(index.pattern)){
+  const word=m[0],start=m.index,end=start+word.length,key=word.replace(/\s/g,'');
+  if(seen.has(key))continue;
+  if(/[a-z0-9]/i.test(str[start-1]||'')||/[a-z0-9]/i.test(str[end]||''))continue;
+  if(/^[가-힣]/.test(word)&&/[가-힣]/.test(str[start-1]||''))continue;
+  if(/[가-힣]$/.test(word)&&/^[가-힣]/.test(str.slice(end))&&!/^(은|는|이|가|을|를|와|과|의|에|로|으로|도|만|인|다|라|일|임|하|해|한|부터|처럼|마다|보다|란|이나|들|형|상태)/.test(str.slice(end)))continue;
+  if(key==='Z'&&id!=='cq03-2'&&!/임피던스|3-?상|출력/.test(str))continue;
+  seen.add(key);links.push({word,start,end,row:index.aliases.get(key)});
+ }
+ return links;
+}
+function computerRule(id){
+ const match=/^(?:cq|rest:comq-cg|comq-cg|cg)(\d\d)/.exec(id||'');
+ return match?'com-cg'+match[1]:null;
+}
+function linkComputerWords(root,id,rule=computerRule(id)){
+ if(!document.createTreeWalker||!rule)return;
+ const index=computerIndex(rule);
+ if(index)linkDictionaryWords(root,id,index);
+}
+function linkSecurityWords(root,id){linkDictionaryWords(root,id);}
+function linkDictionaryWords(root,id,computer){
  if(!document.createTreeWalker)return;
- const {labels}=securityIndex();
+ const {labels}=computer||securityIndex();
  const trigger=(word,row)=>{
   const b=btn(word,e=>{
    e.preventDefault();e.stopPropagation();
-   securityDictionary(id,row);
+   if(computer)showWordDictionary(id,row,computer);
+   else securityDictionary(id,row);
   },'security-word');
   b.type='button';b.setAttribute('aria-haspopup','dialog');
   b.title='비유로 이해하기 — '+row.title;
@@ -4922,19 +5051,24 @@ function linkSecurityWords(root,id){
  for(const chip of root.querySelectorAll('.b-term .b-chip')){
   if(chip.querySelector('button'))continue;
   const rows=labels.get(chip.dataset.entry);
-  const row=rows?.find(r=>r.term===chip.dataset.term&&r.part.startsWith(id.slice(0,4)))||securityLookup(chip.textContent,id,true);
+  let row=computer?labels.get(chip.dataset.term):rows?.find(r=>r.term===chip.dataset.term&&r.part.startsWith(id.slice(0,4)))||securityLookup(chip.textContent,id,true);
+  if(computer&&row?.title!==chip.dataset.entry){
+   // 기출 대입에는 다른 단원에서 빌려온 표제어도 있다. 단원마다 용어 번호가 겹친다.
+   const source=Object.keys(BASICS.boxes).find(rule=>rule.startsWith('com-cg')&&BASICS.box(rule).terms.some(t=>t.id===chip.dataset.term&&t.word===chip.dataset.entry));
+   row=source?computerIndex(source)?.labels.get(chip.dataset.term):null;
+  }
   if(row)chip.replaceChildren(trigger(chip.textContent,row));
  }
  const walker=document.createTreeWalker(root,4),nodes=[];
  for(let node=walker.nextNode();node;node=walker.nextNode()){
   const p=node.parentElement;
-  if(p.closest('button,a,input,textarea,select,code,pre,.part-names span,.course-source,.b-origin,.concept-nav,.status,.course-count,.word-guide'))continue;
+  if(p.closest('button,a,input,textarea,select,code,pre,svg,.gate-lab summary,.part-names span,.course-source,.b-origin,.concept-nav,.status,.course-count,.word-guide'))continue;
   nodes.push(node);
  }
  for(const node of nodes){
   const str=node.data,output=[],full=node.parentElement.closest('.part-names b')?.nextElementSibling?.textContent;
   let end=0;
-  for(const link of securityMatches(str,id,full)){
+  for(const link of computer?computerMatches(str,computer,id):securityMatches(str,id,full)){
    if(link.start>end)output.push(str.slice(end,link.start));
    output.push(trigger(link.word,link.row));end=link.end;
   }
@@ -4951,21 +5085,37 @@ function linkSecurityFeedback(root,cardId){
  }
  if(/^sq\d/.test(part||''))linkSecurityWords(root,part);
 }
-function securityDictionary(id,selected){
- const {entries}=securityIndex();
+function linkComputerFeedback(root,cardId){
+ if(!document.createTreeWalker)return;
+ const part=PARTS.partOf(cardId);
+ const rule=computerRule(part)||computerRule(cardId)||Content.applyBox(cardId);
+ if(/^com-cg\d+$/.test(rule))linkComputerWords(root,part||cardId,rule);
+}
+function securityDictionary(id,selected){showWordDictionary(id,selected);}
+function showWordDictionary(id,selected,computer){
+ const {entries}=computer||securityIndex();
  const dialog=elem('dialog',undefined,'security-dict');
  securityDialog=dialog;
- const head=elem('div',undefined,'dict-head'),title=elem('strong','정보보호론 비유 사전');
+ const head=elem('div',undefined,'dict-head'),title=elem('strong',computer?'컴퓨터일반 개념 사전':'정보보호론 비유 사전');
  title.id='security-dict-title';dialog.setAttribute('aria-labelledby',title.id);
  const close=btn('닫기',()=>dialog.close(),'secondary');
  close.type='button';head.append(title,close);
  const input=elem('input');input.type='search';input.placeholder='개념이나 약어 검색  예) 임의적, DAC';
+ if(computer)input.placeholder='전 단원 검색  예) 3상, 임피던스, NAND';
  input.setAttribute('aria-label','개념 이름이나 영문 약어 검색');
  const article=elem('section',undefined,'dict-reading'),results=elem('div',undefined,'dict-results');
  article.setAttribute('aria-live','polite');
  function read(row){
   const {part,title,scene,full}=row;
   article.replaceChildren(elem('h3',title.replace(/^(처음부터 읽기|궁금한 점):\s*/,'')));
+  if(computer){
+   if(full.size)article.append(partNameList(full));
+   if(scene)article.append(basicsLines(scene));
+   else article.append(...basicsTerm(row.term).slice(1));
+   if(['3상 게이트','3상 버퍼','고임피던스'].includes(title))article.append(threeStateLab());
+   if(['NAND','범용 게이트'].includes(title))article.append(nandLab());
+   article.hidden=false;dialog.scrollTop=0;return;
+  }
   const terms=new Map(full);
   if(!scene){
    const partStory=ACCESS_STORIES[part]?.sections||KERBEROS_STORIES[part];
@@ -4982,23 +5132,39 @@ function securityDictionary(id,selected){
   }
   article.hidden=false;dialog.scrollTop=0;
  }
- function search(){
+ let allTerms;
+ async function search(){
   const q=wordKey(input.value);
   results.replaceChildren();
-  const rows=q?entries.filter(r=>r.key.includes(q)):entries.filter(r=>r.part===id);
-  const preferred=q&&securityLookup(/^[a-z0-9]+$/.test(q)?q.toUpperCase():q,id);
+  if(computer&&q&&!allTerms){
+   const rules=conceptUnits('컴퓨터일반').map(u=>conceptUnitMap(u.id).box);
+   results.append(elem('small','전체 단원 검색 중…'));
+   try{
+    await Content.load(Content.needBoxes(rules));
+    allTerms=rules.flatMap(r=>computerIndex(r)?.entries||[]);
+   }catch{
+    if(q!==wordKey(input.value)||!dialog.open)return;
+    results.replaceChildren(elem('small','전체 단원을 받지 못해 현재 단원에서만 찾아요.'));
+   }
+   if(q!==wordKey(input.value)||!dialog.open)return;
+   if(allTerms)results.replaceChildren();
+  }
+  const rows=q?(allTerms||entries).filter(r=>r.key.includes(q)):entries.filter(r=>r.part===id);
+  if(computer&&!q)rows.push(...entries.filter(r=>r.part!==id));
+  const preferred=q&&(computer?entries.find(r=>wordKey(r.title)===q):securityLookup(/^[a-z0-9]+$/.test(q)?q.toUpperCase():q,id));
   const rank=r=>r===preferred?-1:Array.from(r.names).some(n=>wordKey(n)===q)?(r.part?1:0):r.part===id?2:r.part.startsWith(id.slice(0,4))?3:4;
   if(q)rows.sort((a,b)=>rank(a)-rank(b));
-  const lessons=q?conceptItems('정보보호론').filter(x=>wordKey(x.title).includes(q)):[conceptItem(id)].filter(Boolean);
+  const lessons=computer?[]:q?conceptItems('정보보호론').filter(x=>wordKey(x.title).includes(q)):[conceptItem(id)].filter(Boolean);
   const related=lessons.map(x=>({title:x.title,part:x.id,full:partNames(x.id,x.title)}));
   if(q)rows.push(...related);else rows.unshift(...related);
-  results.append(elem('small',q?'검색 결과 '+rows.length+'개':'이 파트의 개념'));
+  results.append(elem('small',q?'검색 결과 '+rows.length+'개':computer?'이 단원의 개념':'이 파트의 개념'));
   if(!rows.length)results.append(elem('p','검색어를 줄이거나 다른 이름으로 찾아보세요.'));
   for(const row of rows){
    const b=btn(row.title,()=>{read(row);close.focus({preventScroll:true});},'dict-result');
    b.type='button';
    const code=[...row.full.keys()].filter(k=>!row.title.includes(k)).slice(0,2).join(', ');
    if(code)b.append(elem('small',code));
+   if(computer&&q)b.append(elem('small',BASICS.box(row.rule).title));
    results.append(b);
   }
  }
@@ -5083,8 +5249,8 @@ const COMPUTER_EXAMPLES={
  "cq02-17":["1010에서 오른쪽 두 자리 바꾸기","두 칸 지우기~1010 AND 1100 = 1000","새 값 01 넣기~1000 OR 0001 = 1001","AND의 0이 지우개, OR의 1이 켜는 스위치 역할을 합니다."],
  "cq02-18":["두 답안에서 다른 칸만 찾기","첫 답안~1011","둘째 답안~1001","XOR 결과~0010","오른쪽에서 두 번째만 달라요. 그 칸만 1인 0010으로 첫 답안을 다시 XOR하면 둘째 답안이 됩니다."],
  "cq02-19":["오른쪽으로 한 칸","처음~0001~1100","산술~0000~1110","논리~0000~0110","순환~1000~0110","0001의 끝자리 1은 산술과 논리 이동에서는 사라져요. 순환할 때만 맨 앞으로 돌아와요."],
- "cq03-1":["스위치 A만 켰을 때","입력~A=1, B=0","AND~둘 다 켜야 하므로 0","OR~하나라도 켜지면 1","XOR~서로 달라서 1","둘 다 켜면 OR은 1이지만 XOR은 0이에요."],
- "cq03-2":["한 전선을 둘이 쓸 때","송신 허용~0이나 1을 전선에 출력","송신 중지~높은 임피던스 Z로 연결을 놓음","0도 전선을 구동하는 값입니다. Z는 다른 장치에 자리를 비켜주는 상태예요."],
+ "cq03-1":["1 ⊕ 1 ⊕ 1을 두 개씩 계산하기","먼저~1 ⊕ 1 = 0 (같아요)","이어서~0 ⊕ 1 = 1 (달라요)","3입력 XOR의 결과는 1이에요. XNOR는 마지막 결과만 한 번 뒤집어 0이에요."],
+ "cq03-2":["두 장치가 전선 하나를 같이 쓸 때","장치 A~1을 내보내요.","장치 B~Z로 물러나요. 전선에는 A의 1이 남아요.","B가 0을 내보내면 A의 1과 충돌해요. 그래서 차례를 기다리는 장치는 Z로 둬요."],
  "cq03-3":["같은 스위치를 두 번 검사하면","A가 0~0 AND 0 = 0","A가 1~1 AND 1 = 1","입력이 어느 쪽이든 A AND A의 결과는 A입니다."],
  "cq03-4":["AB + AB′를 줄이기","A 묶기~A(B + B′)","괄호 계산~B와 그 반대 중 하나는 항상 1","결과~A × 1 = A","B를 바꿔도 출력이 같으니 회로에서 빼도 됩니다."],
  "cq03-5":["두 입력이 다를 때만 켜지는 전등","A=0, B=1~A′B가 1","A=1, B=0~AB′가 1","두 경우를 OR로 이은 A′B + AB′가 최소항의 합입니다."],
@@ -5487,6 +5653,71 @@ const COMPUTER_FIGURES={
  "cq24-8":["가로 한 행의 바이트 수","화소1 화소2 화소3 채움","3 3 3 3"]
 };
 const COMPUTER_INTROS={"cg01":"cg01","cg02":"cq02-9","cg03":"cq03-10","cg04":"cq04-13","cg05":"cq05-1","cg06":"cg06","cg07":"cq07-13","cg08":"cq08-7","cg09":"cq09-13","cg10":"cq10-10","cg11":"cg11","cg12":"cq12-2","cg13":"cq13-3","cg14":"cq14-4","cg15":"cg15","cg16":"cq16-8","cg17":"cq17-10","cg18":"cg18","cg19":"cq19-4","cg20":"cq20-3","cg21":"cg21","cg22":"cq22-1","cg23":"cq23-20","cg24":"cq24-4","cg25":"cq25-15","cg26":"cg26"};
+// 제어가 1일 때 켜지는 3상 버퍼. 끌 때 데이터 값은 그대로 두고 출력만 분리한다.
+function threeStateLab(){
+ const root=elem('section',undefined,'gate-lab');
+ const output=elem('strong'),note=elem('p'),live=elem('div');
+ let a=0,c=1;
+ const data=btn('',()=>{a=1-a;draw();},'secondary');
+ const enable=btn('',()=>{c=1-c;draw();},'secondary');
+ data.type=enable.type='button';
+ live.setAttribute('aria-live','polite');
+ live.append(output,note);
+ root.append(elem('b','3상 버퍼를 직접 켜고 끄기'),elem('p','데이터를 0에 두고 제어를 꺼 보세요.'),data,enable,live);
+ function draw(){
+  data.textContent='데이터 A = '+a;enable.textContent='제어 C = '+c+(c?' (켜짐)':' (꺼짐)');
+  output.textContent='출력 Y = '+(c?a:'Z');
+  note.textContent=c?'입력 '+a+'을 그대로 내보내요.': '입력이 '+a+'이어도 선에 신호를 보내지 않아요.';
+ }
+ draw();return root;
+}
+function nandLab(){
+ const lab=elem('details',undefined,'gate-lab');
+ lab.append(elem('summary','NAND만으로 NOT, AND, OR 만들기'),
+  elem('p','같은 종류의 블록을 여러 개 연결해요. 출력 끝의 작은 원은 결과를 뒤집는다는 표시예요.'));
+ const gates=[
+  ['NOT / NAND 1개','A를 두 입력에 함께 넣으면 A′가 나와요. 0을 넣으면 1, 1을 넣으면 0이에요.'],
+  ['AND / NAND 2개','첫 번째 출력 (AB)′를 다음 NAND의 두 입력에 넣어요. 두 번 뒤집어 AB가 돼요.'],
+  ['OR / NAND 3개','앞의 두 NAND로 A와 B를 각각 뒤집어요. 마지막 NAND가 (A′B′)′ = A + B를 만들어요.']
+ ];
+ for(const [i,[label,text]] of gates.entries()){
+  const wires=[
+   'M28 28H76M76 19V37M76 19H97M76 37H97M147 28H209',
+   'M28 19H50M28 37H50M100 28H126M126 19V37M126 19H147M126 37H147M197 28H211',
+   'M28 26H38M38 17V35M38 17H52M38 35H52M28 78H38M38 69V87M38 69H52M38 87H52M102 26H123V43H147M102 78H123V61H147M197 52H211'
+  ][i];
+  const shape=(x,y)=>'M'+x+' '+(y-17)+'h23a17 17 0 0 1 0 34h-23z M'+(x+40)+' '+y+'a5 5 0 1 0 10 0a5 5 0 1 0 -10 0';
+  const icons=[shape(97,28),shape(50,28)+shape(147,28),shape(52,26)+shape(52,78)+shape(147,52)];
+  const diagram=koVector('0 0 260 '+(i===2?104:56),[wires,icons[i]],'gate-diagram');
+  if(document.createElementNS){
+   const labels=[[['A',10,28],['A′',216,28]],[['A',10,19],['B',10,37],['AB',216,28]],[['A',10,26],['B',10,78],['A+B',216,52]]][i];
+   for(const [word,x,y] of labels){
+    const t=document.createElementNS('http://www.w3.org/2000/svg','text');
+    t.setAttribute('x',x);t.setAttribute('y',y+5);t.textContent=word;diagram.append(t);
+   }
+  }
+  lab.append(elem('strong',label),diagram,elem('p',text));
+ }
+ return lab;
+}
+function gateSymbols(){
+ const list=elem('details',undefined,'gate-lab');
+ list.append(elem('summary','회로 기호와 부정 기호 비교'),elem('p','출력에 작은 원을 붙이면 결과를 뒤집어요. 식에서는 ′ 또는 윗줄로 표시해요.'));
+ const table=elem('table');
+ for(const [name,formula] of [['AND','AB'],['OR','A + B'],['XOR','A ⊕ B']]){
+  const row=elem('tr');
+  for(const negative of [false,true]){
+   const cell=elem('td'),and=name==='AND',xor=name==='XOR';
+   const outline=and?'M30 8H55A20 20 0 0 1 55 48H30Z':'M24 8Q48 8 61 15Q70 20 75 28Q70 36 61 41Q48 48 24 48Q40 28 24 8Z';
+   const wire='M5 18H30M5 38H30';
+   const svg=koVector('0 0 108 56',[wire+(negative?'M85 28H103':'M75 28H103'),outline+(xor?'M17 8Q33 28 17 48':'')+(negative?'M75 28a5 5 0 1 0 10 0a5 5 0 1 0 -10 0':'')],'gate-diagram');
+   cell.append(elem('b',negative?(xor?'XNOR':'N'+name):name),svg,elem('span',negative?'('+formula+')′':formula));
+   row.append(cell);
+  }
+  table.append(row);
+ }
+ list.append(table);return list;
+}
 function computerExample(id,showNames=false){
  const [title,...items]=COMPUTER_EXAMPLES[id],point=items.pop();
  const card=elem('details',undefined,'cg-example');
@@ -5525,6 +5756,8 @@ function computerExample(id,showNames=false){
   card.append(grid);
  }
  card.append(elem('p',point,'cg-point'));
+ if(id==='cq03-1')card.append(gateSymbols());
+ if(id==='cq03-2')card.append(threeStateLab(),nandLab());
  if(id==='cq02-15')card.append(binaryProductLab());
  if(showNames){
   const names=partNames(id,[...COMPUTER_EXAMPLES[id],...(picture||[])].join(' '));
@@ -5719,6 +5952,7 @@ function firstLessonPapers(box,partIds){
    feedback.replaceChildren(elem('strong',q.a===i+1?'정답이에요.':'다시 짚어 봐요. 선택한 보기 '+(i+1)+'번'),
     elem('p',courseExplanation(id,Gichul.explanation(paper,q))),elem('small',Gichul.source(paper,q)));
    if(id.includes('-security-'))linkSecurityFeedback(feedback,id);
+   if(id.includes('-computer-'))linkComputerFeedback(feedback,id);
   },'first-choice'));
   out.replaceChildren(...questionNodes(q.q),...choices,feedback);
  });
@@ -5800,12 +6034,13 @@ function renderConceptPart(x,body){
   if(glossary)archive.append(glossary);
  }
  if(start)body.append(reference);
- if(u.subject==='정보보호론'&&document.createTreeWalker){
-  linkSecurityWords(body,x.id);
+ if((u.subject==='정보보호론'||u.subject==='컴퓨터일반')&&document.createTreeWalker){
+  const computer=u.subject==='컴퓨터일반'?computerIndex(m.box):null;
+  linkDictionaryWords(body,x.id,computer);
   const bar=elem('div',undefined,'word-guide');
-  const open=btn('비유 사전',()=>securityDictionary(x.id),'word-search');
+  const open=btn(computer?'개념 사전':'비유 사전',()=>showWordDictionary(x.id,null,computer),'word-search');
   open.type='button';open.setAttribute('aria-haspopup','dialog');
-  bar.append(open,elem('small','점선 밑줄을 눌러 비유를 보세요.'));
+  bar.append(open,elem('small',computer?'점선 밑줄을 누르면 뜻과 예시가 열려요.':'점선 밑줄을 눌러 비유를 보세요.'));
   const anchor=start?.querySelector('.part-hook')||body.querySelector('.status');
   anchor?.after(bar);
  }
@@ -6282,6 +6517,7 @@ function renderFeedback(root,card,quiz,lesson,label,after){
   for(const example of lesson.examples)main.append(...ruleLines(example,'example'));
  }
  if(card.subject==='정보보호론'||card.id.startsWith('secq-')||card.id.includes('-security-'))linkSecurityFeedback(main,card.id);
+ if(card.subject==='컴퓨터일반'||card.id.startsWith('comq-')||card.id.includes('-computer-'))linkComputerFeedback(main,card.id);
  attachExplanationCredit(main,reviewId,'feedback');root.append(main);if(card.id.startsWith('en-'))WordOrder.mount(root,quiz);
  appendNewPaperExplanation(root,card.id,quiz.explanation||card.explanation,reviewId,'feedback-supplement');
  const recap=elem('details',undefined,'lesson recap');recap.append(elem('summary','문제 다시 보기'),label,...questionNodes(quiz.question));appendPaper(recap,Hanneung.get(card.id));

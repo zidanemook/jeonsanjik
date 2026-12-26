@@ -631,6 +631,29 @@ run("openScope({subject:'한국사',round:'lecture-02'})");
  run('openBasics('+JSON.stringify(pid)+')');assert.equal(run('view'),'basics');assert.equal(box.hidden,false,'기초 개념 화면에서 표시');assert.equal(run('timerKey'),'b:'+pid);assert.equal(run('timerLimit'),30);
  run("go('home')");assert.equal(box.hidden,true,'홈으로 가면 숨김');assert.equal(run('timerKey'),'');
  run("(()=>{const o=JSON.parse("+JSON.stringify(keep)+"),s=structuredClone(data);if(o.lastScopes)s.lastScopes=o.lastScopes;else delete s.lastScopes;if(o.practiceScope)s.practiceScope=o.practiceScope;else delete s.practiceScope;s.history=o.history;if(o.memo)s.memorizeShown=o.memo;else delete s.memorizeShown;if(o.memoAt)s.memorizeAt=o.memoAt;else delete s.memorizeAt;delete s.activePractice;delete s.quizFeedback;commit(s);syncMemorizeShown();paperCursor=null;go('home');})()");}
+// 컴퓨터일반은 단원별 용어를 쓰고, 검색용 표제어는 원래 용어 번호를 보존한다.
+{
+ const units=run("conceptUnits('컴퓨터일반').map(u=>conceptUnitMap(u.id).box)");
+ assert.ok(units.length>=26);
+ for(const rule of units){
+  const idx=run('computerIndex('+JSON.stringify(rule)+')');
+  for(const t of run('BASICS.box('+JSON.stringify(rule)+').terms')){
+   assert.equal(idx.labels.get(t.id)?.title,run('displayedTerm('+JSON.stringify(t)+').word'),rule+' '+t.id);
+  }
+ }
+ const match=(id,text)=>Array.from(run('computerMatches('+JSON.stringify(text)+',computerIndex(computerRule("'+id+'")),"'+id+'").map(m=>m.row.title)'));
+ assert.deepEqual(match('cq03-2','3상 게이트와 임피던스, 고임피던스 Z'),['3상 게이트','임피던스','고임피던스','고임피던스']);
+ assert.deepEqual(match('cq03-1','NAND NOR XNOR AND OR XOR NOT'),['NAND','NOR','XNOR','AND','OR','XOR','NOT']);
+ assert.deepEqual(match('cq03-1','XOR와 LAND, Z'),['XOR']);
+ assert.deepEqual(match('cq07-15','3-상태 버퍼와 3상태 버퍼'),['3상 버퍼','3상 버퍼']);
+ assert.deepEqual(match('cq21-1','AND OR NAND Z'),[]);
+ const lab=run('threeStateLab()'),[data,enable]=lab.children.filter(n=>n.tag==='button');
+ const output=()=>lab.all.find(n=>n.tag==='strong').textContent;
+ assert.equal(output(),'출력 Y = 0');
+ enable.onclick();assert.equal(output(),'출력 Y = Z');
+ data.onclick();assert.equal(output(),'출력 Y = Z');
+ enable.onclick();assert.equal(output(),'출력 Y = 1');
+}
 // 산술 오른쪽 이동의 두 부호를 비교하고 논리, 순환과 구분한다.
 {
  const rows=run("computerExample('cq02-19')").all.filter(n=>n.tag==='tr');

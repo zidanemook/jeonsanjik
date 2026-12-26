@@ -746,6 +746,13 @@ body:not([data-view="home"]) .sync-line { display:none; }
 .cg-example .cg-grid { font-size:14px; }
 .cg-example .cg-grid :is(th,td) { padding:4px 1px; }
 .cg-product { margin-top:14px; }
+.gate-lab { margin:12px 0 0; padding:12px; border:1px solid var(--line-blue-535d6b); border-radius:12px; }
+.gate-lab button { width:auto; margin:3px 5px 5px 0; padding:9px; font-size:.95em; }
+.gate-lab strong { display:block; margin-top:10px; color:var(--line-success-82d6a4); }
+.gate-lab p { margin:7px 0; }
+.gate-diagram { width:100%; max-width:300px; margin:6px auto; }
+.gate-diagram text { fill:currentColor; stroke:none; font:bold 15px sans-serif; }
+.gate-lab td .gate-diagram { max-width:108px; }
 .cg-operands { display:grid; grid-template-columns:1.55fr repeat(4,1fr); align-items:center; gap:4px; text-align:center; }
 .cg-operands button { min-width:0; padding:6px 0; min-height:44px; font-size:18px; }
 .cg-operands button[aria-pressed=true] { background:var(--surface-blue-344963); color:var(--line-success-82d6a4); border-color:currentColor; font-weight:700; }
