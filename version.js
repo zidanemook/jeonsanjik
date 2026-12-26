@@ -1,1 +1,1 @@
-globalThis.APP_BUILD='chagog-v521-formulas';
+globalThis.APP_BUILD='chagog-v522-dictionary-button';
