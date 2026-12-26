@@ -42,6 +42,39 @@ assert.ok(!check('경학사 → 부민단 → 한족회')&&!check('단군왕검,
 assert.ok(check('권업회 = 연해주, 서전서숙 = 북간도'),'등식 둘이 쉼표로 붙으면 잡는다');
 assert.ok(!check('권업회 = 연해주 / 서전서숙 = 북간도')&&!check('권업회 = 연해주\n서전서숙 = 북간도')&&!check('단서 = 뜻 → 정답'),'가른 등식, 등식 하나와 화살표 하나는 지나간다');
 const B=require('./basics.js'),M=require('./memorize.js');
+// 문장 구분 기호로 바꿀 때 논리곱까지 없어지면 안 된다.
+const circuits=require('./practice-bank.js');
+const item=n=>circuits['comq-cg03-'+n];
+for(const formula of ['A AND A = A','A AND 0 = 0','A AND A′ = 0','A AND 1 = A']){
+ assert.ok(item('058').rule.includes(formula),formula);
+}
+for(const [n,formula] of [['021','11010110 AND 01110011'],['046','A AND A = A'],['058','X AND 0 = 0'],['059','1 AND B = B'],['072','A AND A′'],['111','A AND B′ AND C AND D'],['191','(1, 0, 1)']]){
+ assert.ok(JSON.stringify(B.apply['comq-cg03-'+n]).includes(formula),formula);
+}
+// 각 식과 진리표를 짝지어, 모든 입력에서 정답과 일치하는 보기가 하나뿐인지 확인한다.
+function truthTable(n,bits,output,options){
+ const q=item(n).variants[0];
+ assert.deepEqual(q.choices,Object.keys(options));
+ const inputs=Array.from({length:2**bits},(_,v)=>Array.from({length:bits},(_,i)=>(v>>(bits-1-i))&1));
+ const matches=q.choices.filter(c=>inputs.every(x=>options[c](...x)===output(...x)));
+ assert.deepEqual(matches,[q.choices[q.correctIndex]],'cg03-'+n);
+}
+truthTable(193,3,(a,b,c)=>(a+b+c)>>1,{
+ 'A⊕B⊕Cin':(a,b,c)=>a^b^c,
+ 'AB + (A⊕B)Cin':(a,b,c)=>(a&b)|((a^b)&c),
+ 'AB + (A⊕B)′Cin':(a,b,c)=>(a&b)|((1^a^b)&c),
+ 'A′B + (A⊕B)Cin':(a,b,c)=>((1^a)&b)|((a^b)&c)
+});
+truthTable(232,2,(a,b)=>[0,1,1,0][2*a+b],{
+ 'S1 AND S0':(a,b)=>a&b,'S1 + S0':(a,b)=>a|b,'S1 ⊕ S0':(a,b)=>a^b,'(S1 + S0)′':(a,b)=>1^(a|b)
+});
+truthTable(235,3,(s,i,q)=>s?q:i,{
+ 'Y = SI + S′Q':(s,i,q)=>(s&i)|((1^s)&q),
+ 'Y = (S′I) AND (SQ)':(s,i,q)=>((1^s)&i)&(s&q),
+ 'Y = S′I + SQ':(s,i,q)=>((1^s)&i)|(s&q),
+ 'Y = S + I + Q':(s,i,q)=>s|i|q
+});
+for(const suffix of ['9f0ddb34','bdae7d1f'])assert.equal(require('./practice.js').canonical('comq-cg03-193-'+suffix),'comq-cg03-193-37cd0e83');
 const ALLOW_LINES=new Set(require('./middle-dot-allow.json'));
 const bad=[];let lines=0;
 const scan=(o,where)=>{if(typeof o==='string'){lines++;const why=check(o);if(why&&!ALLOW_LINES.has(o))bad.push(where+' — '+why+': '+o.slice(0,90).replace(/\n/g,' ⏎ '));return;}
