@@ -668,6 +668,18 @@ run("openScope({subject:'한국사',round:'lecture-02'})");
  data.onclick();assert.equal(output(),'출력 Y = Z');
  enable.onclick();assert.equal(output(),'출력 Y = 1');
 }
+// NOR형 R-S 래치에서 두 입력을 모두 놓으면 직전 상태가 남는다.
+{
+ const lab=run("computerExample('cq03-8')");
+ const [set,release,reset]=lab.all.filter(n=>n.tag==='button');
+ const output=lab.all.find(n=>n.tag==='output');
+ const state=()=>output.children[1].textContent;
+ assert.equal(state(),'Q = 0 꺼짐');
+ set.onclick();assert.equal(state(),'Q = 1 켜짐');
+ release.onclick();assert.equal(state(),'Q = 1 켜짐');
+ reset.onclick();assert.equal(state(),'Q = 0 꺼짐');
+ release.onclick();assert.equal(state(),'Q = 0 꺼짐');
+}
 // 산술 오른쪽 이동의 두 부호를 비교하고 논리, 순환과 구분한다.
 {
  const rows=run("computerExample('cq02-19')").all.filter(n=>n.tag==='tr');

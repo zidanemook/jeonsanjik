@@ -2116,7 +2116,7 @@ const PART_STARTS={
   "cq03-5": ["스위치 A와 B 중 딱 하나만 켜야 불이 들어와요. 이걸 식으로 어떻게 쓸까요?","‘A만 켜짐’에는 두 조건이 있어요. A는 켜져 있고 B는 꺼져 있어야 해요. 이렇게 한 가지 경우를 쓸 때도 A와 B를 모두 쓰는 게 표준형의 특징이에요.","한 경우의 두 조건은 AND, 켜지는 두 경우는 OR."],
   "cq03-6": ["아래 진리표와 똑같은 출력을 내는 가장 간단한 식 F를 찾아보세요.","A와 B는 입력이고, 출력 F는 문제에서 이미 준 값이에요. 이 값을 카르노 맵에 옮기면 결과에 영향을 주지 않는 변수가 보여요.","이웃한 1을 묶고, 묶음 안에서 값이 바뀌는 변수는 빼요."],
   "cq03-7": ["카르노 맵에서 1인 두 칸을 묶었더니 A만 1로 같고 B는 바뀐다.","바뀌는 B를 지워 A만 쓴다. 같은 값이 0이면 A′를 남긴다. 여러 묶음에서 얻은 항은 OR로 합친다.","묶어 보니 변덕쟁이는 탈락, 한결같은 자리만 남아."],
-  "cq03-8": ["버튼을 놓아도 직전 값을 기억하는 회로가 필요하다.","NOR형 RS 래치는 S로 1, R로 0을 만든다. 둘 다 0이면 유지하고 둘 다 1은 금지다. 래치는 레벨, 플립플롭은 보통 에지에 반응한다.","NOR형은 둘 다 쉬면 기억, 둘 다 켜면 금지."],
+  "cq03-8": ["켜기 버튼에서 손을 뗐는데 왜 불이 계속 켜져 있을까요?","걸쇠를 걸고 손을 떼도 문은 잠겨 있죠. 래치(Latch)도 다음 명령이 올 때까지 상태를 기억해요. 켜짐(1)과 꺼짐(0) 중 하나를 기억하니 1비트예요.","NOR형 R-S 래치는 S로 켜고 R로 꺼요. 둘 다 0이면 유지, 둘 다 1이면 금지예요."],
   "cq03-9": ["현재 값이 1일 때 다음 클록에서 뒤집으려면 어떤 입력을 줄까?","T=1 또는 J=K=1이면 반전해 0이 된다. D형은 현재 값과 관계없이 D를 그대로 저장한다.","T 하나, JK 둘이면 뒤집어! D는 그대로."],
   "cq03-10": ["같은 입력을 다시 줘도 어제까지의 횟수에 따라 표시가 달라지는 계수기가 있다.","지금 입력만 쓰면 조합회로, 저장한 이전 상태도 쓰면 순차회로다. 가산기는 전자, 카운터는 후자다.","지금만 보면 조합, 과거도 보면 순차."],
   "cq03-11": ["1+1에 아래 자리에서 올라온 1까지 합치면 이진수 11이다.","전가산기는 입력 셋으로 합 1과 올림 1을 낸다. 반가산기는 들어오는 올림이 없다. 여러 자리는 올림선을 잇는다.","반은 둘이 더해, 전부는 올림도 데려와."],
@@ -3325,6 +3325,16 @@ const BINARY_ARITHMETIC_STEPS={
  "부호 없는 나눗셈":["11011(27) ÷ 101(5)을 해 볼게요. 앞의 110에서 101을 빼면 1이 남아요. 몫에 1을 써요.","다음 1을 내리면 11이에요. 101보다 작아서 못 빼니 몫에 0을 붙여 10이 돼요. 마지막 1을 내리면 111이에요. 101을 빼고 몫에 1을 붙여요.","몫은 101(5), 나머지는 10(2)예요. 십진수로 확인하면 5 × 5 + 2 = 27이에요."],
  "부호 있는 나눗셈":["1110 ÷ 0010을 4비트 2의 보수로 읽으면 −2 ÷ 2예요. 크기끼리 나누면 1이고 부호가 다르니 몫은 1111(−1)이에요. 부호 없는 수를 오른쪽으로 한 칸 옮기고 왼쪽을 0으로 채우면 2로 나눈 몫이 돼요."]
 };
+const LATCH_STEPS={
+ '플립플롭이 하는 일':['플립플롭(Flip-Flop) 하나는 1비트를 저장해요. 4개면 각각 0과 1 중 하나를 고를 수 있어 2 × 2 × 2 × 2 = 16가지예요. 레지스터에 이렇게 값을 저장해요. 래치와 플립플롭 모두 전원이 끊기면 값이 사라져요.'],
+ '래치':['전등을 켠 뒤 두 버튼에서 손을 뗀 순간을 따라가 볼까요? 두 버튼은 0이지만 회로 안에는 전등이 켜졌다는 값 Q = 1이 남아 있어요.'],
+ 'NOR 게이트 R-S 래치':['NOR는 입력에 1이 하나라도 있으면 0을 내요. 두 입력이 모두 0일 때만 1을 내죠.',
+ '① S 쪽 게이트는 손을 뗀 S = 0과 켜진 전등의 Q = 1을 받아 Q′ = 0을 내요.',
+ '② R 쪽 게이트는 R = 0과 방금 나온 Q′ = 0을 받아 Q = 1을 내요. 이 1이 다시 ①로 돌아가니까 계속 켜져 있어요.'],
+ 'NAND 게이트 R-S 래치':['NAND형은 버튼을 누르면 0, 놓으면 1로 읽어요. S′만 0이면 켜고 R′만 0이면 꺼요. 두 버튼을 놓은 **11은 유지**, 둘 다 누른 **00은 금지**예요.'],
+ '래치에서 플립플롭으로':['S와 R을 각각 클록과 AND하면 클록이 0일 때는 두 결과가 모두 0이에요. 뒤의 NOR 래치는 이전 값을 유지해요. 클록이 1인 동안은 S와 R이 그대로 통과해요. 이 동작은 **레벨**에 반응해요.',
+ '반면 **상승 에지** 방식의 플립플롭은 클록이 0에서 1로 바뀌는 순간에만 입력을 받아요. 하강 에지 방식이면 1에서 0으로 바뀌는 순간이에요.']
+};
 const SHIFT_STEPS={
  "순환 시프트":["줄 맨 끝에 선 사람이 맨 앞으로 돌아오는 모습을 떠올려 보세요. 오른쪽 순환에서는 0001의 끝자리 1이 앞으로 돌아와 1000이 돼요. 왼쪽 순환에서는 맨 앞 숫자가 맨 뒤로 가요. 4비트라면 같은 방향으로 네 번 돌리면 처음 값으로 돌아와요."],
  "산술 시프트":["4비트 2의 보수에서 맨 왼쪽은 부호 비트예요. 0001은 양수 1이고, 1100은 음수 −4예요."],
@@ -3338,7 +3348,7 @@ function courseReview(x,box,plan){
  heading('시험에서 가르는 기준');
  const notes=COURSE_NOTES[x.id]||[];
  const groups=[...notes.map(([h,t])=>({h,lines:[t]})),...(x.id==='sq07-5'?[]:plan.groups)];
- const steps={'cq02-15':BINARY_ARITHMETIC_STEPS,'cq02-19':SHIFT_STEPS,'cq03-1':GATE_STEPS,'cq03-2':GATE_STEPS}[x.id];
+ const steps={'cq02-15':BINARY_ARITHMETIC_STEPS,'cq02-19':SHIFT_STEPS,'cq03-1':GATE_STEPS,'cq03-2':GATE_STEPS,'cq03-8':LATCH_STEPS}[x.id];
  for(const g of groups){
   root.append(basicsLines(g.h,'course-key','h4'));
   const lines=steps?.[g.h]||g.lines;
@@ -5281,7 +5291,7 @@ const COMPUTER_EXAMPLES={
  "cq03-5":["스위치를 눌러 진리표 확인하기","A만 켜짐~AB′","B만 켜짐~A′B","두 최소항 중 하나라도 1이면 전등이 켜져요."],
  "cq03-6":["진리표에서 카르노 맵으로","1 0 1 0","F = B′"],
  "cq03-7":["맵에서 1 두 칸을 묶으면","첫 칸~A=1, B=0 → AB′","옆 칸~A=1, B=1 → AB","두 칸을 묶을 때 변하는 B는 빠지고 공통인 A만 남습니다."],
- "cq03-8":["누르고 손을 떼도 켜진 전등","NOR 래치~S=1, R=0 → 켜기","손을 뗌~S=0, R=0 → 유지","끄기~S=0, R=1 → 끄기","입력이 사라져도 이전 출력이 남아 한 비트를 기억해요."],
+ "cq03-8":["전등 켜고 끄기","켜기~1~0~1 켜짐","손 떼기~0~0~1 유지","끄기~0~1~0 꺼짐","손 떼기~0~0~0 유지","두 번의 **손 떼기**를 비교해 보세요. 둘 다 S = 0, R = 0인데 한 번은 켜져 있고 한 번은 꺼져 있어요. **00은 직전 값을 그대로 두라는 뜻**이에요."],
  "cq03-9":["현재 값 Q가 1이라면","D=0~다음 신호에 0을 복사","T=1~현재 값을 반전해 0","J=K=0~그대로 1 유지","입력과 현재 상태를 함께 적고 다음 클록에서 바뀔 값을 읽습니다."],
  "cq03-10":["현관등과 엘리베이터","조합 회로~지금 스위치 두 개의 상태로 결정","순차 회로~같은 3층 버튼도 현재 층에 따라 위나 아래로 이동","이전 상태를 기억해야 하는지가 갈림길입니다."],
  "cq03-11":["이진수 1 + 1 + 1","반가산기~먼저 1 + 1 = 10₂","전가산기~아랫자리의 올림 1도 더하면 11₂","현재 자리에는 1을 적고 다음 자리에 1을 넘깁니다."],
@@ -5870,6 +5880,59 @@ function karnaughExample(card,outputs,answer){
   elem('p','상하좌우로 이웃한 1을 1, 2, 4, 8칸처럼 2의 거듭제곱 크기의 직사각형으로 묶어요. 대각선 두 칸만 묶을 수는 없어요.'));
  lab.append(proof,wrap);card.append(lab);
 }
+function latchExample(card,items,point){
+ const lab=elem('div',undefined,'rs-lab'),controls=elem('div',undefined,'rs-controls');
+ const panel=elem('div',undefined,'rs-panel'),inputs=elem('span'),lamp=elem('output'),status=elem('span');
+ const bulb=elem('span',undefined,'lamp-bulb'),note=elem('p',undefined,'rs-note');
+ bulb.setAttribute('aria-hidden','true');lamp.append(bulb,status);panel.append(inputs,lamp);
+ panel.setAttribute('aria-live','polite');panel.setAttribute('aria-atomic','true');
+ const table=elem('table'),head=elem('thead'),header=elem('tr'),body=elem('tbody');
+ for(const label of ['동작','S','R','전등 Q']){
+  const th=elem('th',label);th.scope='col';header.append(th);
+ }
+ head.append(header);table.append(head,body);
+ const rows=items.map(item=>{
+  const [label,s,r,out]=item.split('~'),tr=elem('tr'),th=elem('th',label);th.scope='row';
+  tr.append(th,elem('td',s),elem('td',r),elem('td',out));body.append(tr);return tr;
+ });
+ // 꺼 둔 전등에서 시작한다. 손을 떼면 두 입력만 0이 되고 Q는 그대로다.
+ let q=0;
+ function show(s,r,initial=false){
+  if(s)q=1;
+  if(r)q=0;
+  inputs.textContent='S = '+s+'　R = '+r;
+  lamp.dataset.on=String(!!q);
+  status.textContent='Q = '+q+(q?' 켜짐':' 꺼짐');
+  const index=s?0:r?2:q?1:3;
+  rows.forEach((row,i)=>row.setAttribute('aria-current',String(i===index)));
+  note.textContent=initial?'지금은 꺼 둔 상태예요. S 켜기를 누른 다음 손 떼기를 눌러 보세요.':
+   s||r?(s?'S만 1이라 불이 켜져요.':'R만 1이라 불이 꺼져요.')+' 이제 손 떼기를 눌러 보세요.':
+   q?'두 버튼을 놓아도 켜져 있죠? 이번엔 R 끄기를 누르고 손을 떼 보세요.':'손을 떼기 전에 불이 꺼져 있었으니 계속 꺼져 있어요.';
+ }
+ for(const [label,s,r] of [['S 켜기',1,0],['손 떼기',0,0],['R 끄기',0,1]]){
+  const b=btn(label,()=>show(s,r));b.type='button';controls.append(b);
+ }
+ show(0,0,true);
+ lab.append(basicsLines('**S(Set)**는 켜기, **R(Reset)**은 끄기 버튼이에요. 누른 버튼은 1, 놓은 버튼은 0이에요. **Q**는 전등의 현재 상태예요.'),
+  controls,panel,note,table,basicsLines(point),
+  elem('strong','왜 기억할 수 있을까요?'),
+  basicsLines('NOR 게이트는 두 입력이 모두 0일 때만 1을 내요. 이 게이트 두 개가 서로의 출력을 입력으로 받아요. 이 **되먹임(Feedback)** 덕분에 손을 떼도 값이 남아요.'),
+  elem('strong','두 버튼을 동시에 누르면?'),
+  basicsLines('두 출력 Q와 Q′는 원래 하나가 1이면 다른 하나는 0이에요. S와 R이 모두 1이면 두 게이트 모두 0을 내서 이 관계가 깨져요. 그래서 **11은 금지(불능)**예요.'));
+ const timing=elem('details',undefined,'rs-timing');
+ timing.append(elem('summary','래치와 플립플롭의 차이'),
+  elem('p','래치와 플립플롭(Flip-Flop)은 둘 다 1비트를 기억해요. 이번엔 값을 언제 저장할지 알려 주는 신호를 추가해 볼게요.'),
+  basicsLines('**레벨(Level)**은 신호가 1이나 0인 상태예요. **에지(Edge)**는 신호가 바뀌는 순간이에요.'),
+  elem('p','신호가 0에서 1로 올라갈 때 입력값은 0이었어요. 신호가 계속 1인 동안 입력값만 1로 바꾸면 어떻게 될까요?'));
+ const compare=elem('table');
+ for(const [i,values] of [['시점','올라간 순간','그 직후'],['신호','0 → 1','1 유지'],['입력값','0','1로 변경'],['래치 출력','0','1로 변경'],['플립플롭 출력','0','0 유지']].entries()){
+  const tr=elem('tr');
+  values.forEach((v,j)=>{const cell=elem(i===0||j===0?'th':'td',v);if(!i||!j)cell.scope=i?'row':'col';tr.append(cell);});compare.append(tr);
+ }
+ timing.append(compare,basicsLines('**래치**는 허용 신호가 1인 동안 문을 열어 둔 셈이에요. 그동안은 입력이 바뀌면 출력도 따라 바뀌어요.'),
+  basicsLines('**상승 에지 플립플롭**은 사진을 찍듯 클록(Clock)이 0에서 1로 바뀌는 순간의 값만 저장해요. 다음 상승 에지까지 0을 유지해요.'));
+ lab.append(timing);card.append(lab);
+}
 function computerExample(id,showNames=false){
  const [title,...items]=COMPUTER_EXAMPLES[id],point=items.pop();
  const card=elem('details',undefined,'cg-example');
@@ -5877,6 +5940,7 @@ function computerExample(id,showNames=false){
  card.append(elem('summary','예시로 보기 — '+title));
  if(id==='cq03-5'){lampExample(card,items,point);return card;}
  if(id==='cq03-6'){karnaughExample(card,items[0],point);return card;}
+ if(id==='cq03-8'){latchExample(card,items,point);return card;}
  const shift=id==='cq02-19';
  const table=elem('table',undefined,shift?'cg-shift':'cg-pairs');
  table.setAttribute('aria-label',title);
@@ -5981,6 +6045,7 @@ function partStart(x,box,own){
  card.dataset.part=x.id;card.open=true;
  const plan=courseFor(x,box);
  const names=partNames(x.id,[x.title,...brief,...(COMPUTER_EXAMPLES[x.id]||[]),...(COMPUTER_FIGURES[x.id]||[])].join(' '));
+ if(x.id==='cq03-8')names.delete('RS');
  const points=elem('ul',undefined,'part-rule');
  points.append(elem('li',rule));
  card.append(elem('summary',situation),elem('strong','시험 핵심','part-rule-title'),points);

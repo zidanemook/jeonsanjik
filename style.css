@@ -754,6 +754,17 @@ body:not([data-view="home"]) .sync-line { display:none; }
 .lamp-sum { padding:10px; margin:12px 0; background:var(--surface-blue-1b2028); border-radius:12px; text-align:center; }
 .lamp-sum strong { display:block; font-size:1.14em; margin:4px 0; color:var(--ink-success-82d6a4); }
 .lamp-calculation { display:block; margin-top:6px; font-weight:650; }
+.rs-controls,.rs-panel { display:grid; gap:6px; grid-template-columns:repeat(3,1fr); margin-top:12px; }
+.rs-controls button { min-height:44px; padding:6px 1px; font-size:.97em; font-weight:700; }
+.rs-panel { grid-template-columns:1fr 1fr; align-items:center; padding:12px 2px; border-radius:12px; background:var(--surface-blue-1b2028); text-align:center; font-weight:700; }
+.rs-panel output { display:flex; align-items:center; justify-content:center; gap:8px; }
+.rs-panel output[data-on=true] .lamp-bulb { background:var(--ink-warm-ffe3a1); box-shadow:0 0 7px var(--ink-warm-ffe3a1); }
+.rs-lab :is(td,th) { padding:6px 2px; }
+.rs-lab > table :is(th,td):is(:first-child,:last-child) { width:35%; }
+.rs-lab tr[aria-current=true] > * { background:var(--surface-success-183b2b); color:var(--ink-success-82d6a4); font-weight:750; }
+.rs-lab > strong { display:block; margin-top:16px; }
+.rs-timing { border-top:1px solid var(--line-blue-535d6b); margin-top:14px; padding-top:12px; }
+.rs-timing summary { white-space:normal; }
 .kmap-pair { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr)); gap:12px; margin-top:12px; }
 .kmap-lab .kmap-pair table { margin:0; }
 .kmap-lab :is(th,td) { padding:4px 2px; font-variant-numeric:tabular-nums; }
