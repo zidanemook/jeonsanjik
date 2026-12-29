@@ -1,1 +1,1 @@
-globalThis.APP_BUILD='chagog-v525-boolean-lamp';
+globalThis.APP_BUILD='chagog-v526-karnaugh';

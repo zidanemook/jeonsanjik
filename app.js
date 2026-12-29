@@ -2091,7 +2091,7 @@ const PART_STARTS={
   "cq03-3": ["참과 거짓만 있는 식에서는 1+1도 1이다. 여기서 더하기는 OR이다.","A+A=A이고 A AND A=A다. 반대값과 합치면 A+A′=1이고 A AND A′는 0이다.","A를 두 번 불러도 대답은 A 하나."],
   "cq03-4": ["AB+AB′는 B가 어느 값이든 A만 남는다.","공통 A를 묶으면 A(B+B′)=A다. 괄호 전체를 부정할 때는 드모르간 법칙에 따라 곱과 합도 맞바꾼다.","B든 아니든 A만 있으면 통과!"],
   "cq03-5": ["스위치 A와 B 중 딱 하나만 켜야 불이 들어와요. 이걸 식으로 어떻게 쓸까요?","‘A만 켜짐’에는 두 조건이 있어요. A는 켜져 있고 B는 꺼져 있어야 해요. 이렇게 한 가지 경우를 쓸 때도 A와 B를 모두 쓰는 게 표준형의 특징이에요.","한 경우의 두 조건은 AND, 켜지는 두 경우는 OR."],
-  "cq03-6": ["카르노 맵 열 순서가 00, 01, 11, 10인 데는 이유가 있다.","옆 칸은 한 비트만 다르다. 양 끝도 이어진다. 대각선은 빼고 1, 2, 4, 8칸 직사각형으로 크게 묶는다.","끝과 끝은 이웃, 대각선은 남남. 하나 둘 넷 여덟!"],
+  "cq03-6": ["아래 진리표와 똑같은 출력을 내는 가장 간단한 식 F를 찾아보세요.","A와 B는 입력이고, 출력 F는 문제에서 이미 준 값이에요. 이 값을 카르노 맵에 옮기면 결과에 영향을 주지 않는 변수가 보여요.","이웃한 1을 묶고, 묶음 안에서 값이 바뀌는 변수는 빼요."],
   "cq03-7": ["카르노 맵에서 1인 두 칸을 묶었더니 A만 1로 같고 B는 바뀐다.","바뀌는 B를 지워 A만 쓴다. 같은 값이 0이면 A′를 남긴다. 여러 묶음에서 얻은 항은 OR로 합친다.","묶어 보니 변덕쟁이는 탈락, 한결같은 자리만 남아."],
   "cq03-8": ["버튼을 놓아도 직전 값을 기억하는 회로가 필요하다.","NOR형 RS 래치는 S로 1, R로 0을 만든다. 둘 다 0이면 유지하고 둘 다 1은 금지다. 래치는 레벨, 플립플롭은 보통 에지에 반응한다.","NOR형은 둘 다 쉬면 기억, 둘 다 켜면 금지."],
   "cq03-9": ["현재 값이 1일 때 다음 클록에서 뒤집으려면 어떤 입력을 줄까?","T=1 또는 J=K=1이면 반전해 0이 된다. D형은 현재 값과 관계없이 D를 그대로 저장한다.","T 하나, JK 둘이면 뒤집어! D는 그대로."],
@@ -5256,7 +5256,7 @@ const COMPUTER_EXAMPLES={
  "cq03-3":["같은 스위치를 두 번 검사하면","A가 0~0 AND 0 = 0","A가 1~1 AND 1 = 1","입력이 어느 쪽이든 A AND A의 결과는 A입니다."],
  "cq03-4":["AB + AB′를 줄이기","A 묶기~A(B + B′)","괄호 계산~B와 그 반대 중 하나는 항상 1","결과~A × 1 = A","B를 바꿔도 출력이 같으니 회로에서 빼도 됩니다."],
  "cq03-5":["스위치를 눌러 진리표 확인하기","A만 켜짐~AB′","B만 켜짐~A′B","두 최소항 중 하나라도 1이면 전등이 켜져요."],
- "cq03-6":["카르노 맵의 양 끝도 이웃인 이유","칸 순서~00 → 01 → 11 → 10","끝과 처음~10과 00은 앞 한 자리만 다름","종이를 원통처럼 말아 보세요. 한 비트만 다르면 가장자리도 맞닿습니다."],
+ "cq03-6":["진리표에서 카르노 맵으로","1 0 1 0","F = B′"],
  "cq03-7":["맵에서 1 두 칸을 묶으면","첫 칸~A=1, B=0 → AB′","옆 칸~A=1, B=1 → AB","두 칸을 묶을 때 변하는 B는 빠지고 공통인 A만 남습니다."],
  "cq03-8":["누르고 손을 떼도 켜진 전등","NOR 래치~S=1, R=0 → 켜기","손을 뗌~S=0, R=0 → 유지","끄기~S=0, R=1 → 끄기","입력이 사라져도 이전 출력이 남아 한 비트를 기억해요."],
  "cq03-9":["현재 값 Q가 1이라면","D=0~다음 신호에 0을 복사","T=1~현재 값을 반전해 0","J=K=0~그대로 1 유지","입력과 현재 상태를 함께 적고 다음 클록에서 바뀔 값을 읽습니다."],
@@ -5617,7 +5617,6 @@ const COMPUTER_FIGURES={
  "cq02-17":["AND에서 0은 지우개","1 0 1 0","1 1 0 0","1 0 0 0"],
  "cq02-18":["XOR에서 다른 자리만 1","1 0 1 1","1 0 0 1","0 0 1 0"],
  "cq03-1":["입력이 둘일 때 진리표","A B AND OR XOR","0 0 0 0 0","0 1 0 1 1","1 0 0 1 1","1 1 1 1 0"],
- "cq03-6":["맨 왼쪽과 오른쪽도 이웃","00 01 11 10","1 0 0 1"],
  "cq03-7":["아래 두 칸에서 B만 달라요","A＼B 0 1","0 0 0","1 1 1"],
  "cq03-16":["오른쪽 끝에 한 칸씩 넣기","0 0 0 1","0 0 1 0","0 1 0 1"],
  "cq04-11":["16비트 안의 세 구역","연산 레지스터 주소","5비트 3비트 8비트"],
@@ -5775,12 +5774,86 @@ function lampExample(card,items,point){
   basicsLines('두 식 모두 각 항에 A와 B가 빠짐없이 들어가서 **표준형**이에요. 표의 번호로 쓰면 켜지는 경우는 Σm(1, 2), 꺼지는 경우는 ΠM(0, 3)이에요.'));
  card.append(more);
 }
+function karnaughExample(card,outputs,answer){
+ const lab=elem('div',undefined,'kmap-lab'),pair=elem('div',undefined,'kmap-pair');
+ const values=outputs.split(' '),rows=[],cells=[],note=elem('p',undefined,'kmap-note');
+ note.setAttribute('aria-live','polite');
+ function makeTable(title,labels){
+  const table=elem('table'),head=elem('thead'),row=elem('tr'),body=elem('tbody');
+  for(const label of labels){
+   const th=elem('th',label);th.scope='col';row.append(th);
+  }
+  head.append(row);table.append(elem('caption',title),head,body);
+  return {table,body};
+ }
+ const truth=makeTable('① 주어진 진리표',['입력 A','입력 B','출력 F']);
+ const map=makeTable('② 같은 값을 옮긴 카르노 맵',['출력 F','B = 0','B = 1']);
+ function select(i){
+  rows.forEach((row,j)=>{
+   row.setAttribute('aria-current',String(i===j));
+   cells[j].setAttribute('aria-pressed',String(i===j));
+  });
+  const a=i>>1,b=i&1;
+  note.textContent='A = '+a+'인 행과 B = '+b+'인 열이 만나는 '+(b?'오른쪽':'왼쪽')+(a?' 아래':' 위')+' 칸에 출력값 '+values[i]+'을 적어요.';
+ }
+ for(const a of [0,1]){
+  const band=elem('tr'),label=elem('th','A = '+a);label.scope='row';band.append(label);
+  for(const b of [0,1]){
+   const i=2*a+b,f=values[i],row=elem('tr'),cell=elem('td');
+   row.append(elem('td',String(a)),elem('td',String(b)),elem('td',f));
+   row.onclick=()=>select(i);
+   truth.body.append(row);rows.push(row);
+   const button=btn(f,()=>select(i));
+   button.type='button';button.setAttribute('aria-label','입력 A '+a+', B '+b+', 출력 '+f);
+   cell.append(button);band.append(cell);cells.push(button);
+  }
+  map.body.append(band);
+ }
+ truth.table.className='kmap-truth';map.table.className='kmap-grid';
+ pair.append(truth.table,map.table);select(2);
+ const toggle=btn('',()=>group(map.table.dataset.group!=='true'),'kmap-toggle');
+ toggle.type='button';
+ function group(on){
+  toggle.textContent=on?'묶음 풀고 최소항 보기':'두 칸 다시 묶기';
+  map.table.dataset.group=String(on);
+  cells.forEach((button,i)=>{
+   if(values[i]==='1')button.textContent=on?'1':(i===0?'1 (A′B′)':'1 (AB′)');
+  });
+ }
+ group(true);
+ lab.append(elem('p','진리표의 한 행이나 맵의 숫자를 눌러 보세요. 같은 입력과 출력이 두 표에서 함께 표시돼요.'),pair,note,toggle);
+ lab.append(elem('strong','③ 왼쪽 두 칸을 묶으면 왜 A가 빠질까요?'),
+  basicsLines('두 칸 모두 **B는 0**이에요. 위 칸은 A가 0이고 아래 칸은 A가 1인데, 어느 쪽이든 출력이 1이죠. 그래서 이 묶음은 **B가 0**이라는 조건 하나로 충분해요.'));
+ const result=elem('div',undefined,'kmap-result');
+ result.append(elem('span','B가 0이면 F는 1, B가 1이면 F는 0'),
+  elem('strong',answer),elem('span','B′는 B를 뒤집은 값이에요. 진리표의 네 경우와 모두 일치해요.'));
+ lab.append(result,elem('strong','앞에서 배운 최소항으로도 확인해 봐요.'));
+ const proof=elem('div',undefined,'kmap-proof');
+ for(const [formula,why] of [['A′B′ + AB′','왼쪽 위 칸 A′B′와 왼쪽 아래 칸 AB′를 OR로 이어요.'],['(A′ + A)B′','두 항에 공통인 B′를 묶어요.'],['1 AND B′ = B′','A와 A′ 중 하나는 항상 1이에요.']]){
+  const step=elem('div');step.append(elem('b',formula),elem('span',why));proof.append(step);
+ }
+ const wrap=elem('details',undefined,'first-check');
+ wrap.append(elem('summary','왜 열 순서가 00, 01, 11, 10일까요?'),
+  elem('p','이번에는 입력 C를 하나 더 두고, C가 바뀌어도 출력은 그대로라고 해 봐요. 세로에는 C를, 가로에는 A와 B를 나란히 적어요. 10은 A가 1이고 B가 0이라는 뜻이에요.'));
+ const order=[0,1,3,2],wide=makeTable('같은 함수에 입력 C를 추가한 예',['A, B',...order.map(i=>i.toString(2).padStart(2,'0'))]);
+ wide.table.className='kmap-wide';
+ for(const c of [0,1]){
+  const row=elem('tr'),th=elem('th','C = '+c);th.scope='row';row.append(th);
+  for(const i of order)row.append(elem('td',values[i]));
+  wide.body.append(row);
+ }
+ wrap.append(wide.table,basicsLines('01과 10은 두 자리 모두 달라요. 01 옆에 11을 두면 **이웃한 칸마다 한 자리만** 달라져요. 이 순서를 그레이 코드라고 해요.'),
+  basicsLines('양 끝의 **00과 10**도 A만 달라서 이웃이에요. 네 모서리의 1을 한 번에 묶으면 A와 C는 바뀌고 B만 0으로 같아서 역시 **B′**가 남아요.'),
+  elem('p','상하좌우로 이웃한 1을 1, 2, 4, 8칸처럼 2의 거듭제곱 크기의 직사각형으로 묶어요. 대각선 두 칸만 묶을 수는 없어요.'));
+ lab.append(proof,wrap);card.append(lab);
+}
 function computerExample(id,showNames=false){
  const [title,...items]=COMPUTER_EXAMPLES[id],point=items.pop();
  const card=elem('details',undefined,'cg-example');
  card.open=true;
  card.append(elem('summary','예시로 보기 — '+title));
  if(id==='cq03-5'){lampExample(card,items,point);return card;}
+ if(id==='cq03-6'){karnaughExample(card,items[0],point);return card;}
  const shift=id==='cq02-19';
  const table=elem('table',undefined,shift?'cg-shift':'cg-pairs');
  table.setAttribute('aria-label',title);
