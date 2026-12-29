@@ -2090,7 +2090,7 @@ const PART_STARTS={
   "cq03-2": ["3상 게이트의 ‘3’은 무엇을 셀까?","출력선 하나가 가질 수 있는 세 상태예요. 0은 낮은 전압, 1은 높은 전압을 내보내요. Z(고임피던스)는 다른 장치가 선을 쓰도록 출력을 끊은 듯한 상태예요.","0은 ‘0이라고 말하기’, Z는 ‘말하지 않기’. 범용 게이트는 NAND와 NOR예요."],
   "cq03-3": ["참과 거짓만 있는 식에서는 1+1도 1이다. 여기서 더하기는 OR이다.","A+A=A이고 A AND A=A다. 반대값과 합치면 A+A′=1이고 A AND A′는 0이다.","A를 두 번 불러도 대답은 A 하나."],
   "cq03-4": ["AB+AB′는 B가 어느 값이든 A만 남는다.","공통 A를 묶으면 A(B+B′)=A다. 괄호 전체를 부정할 때는 드모르간 법칙에 따라 곱과 합도 맞바꾼다.","B든 아니든 A만 있으면 통과!"],
-  "cq03-5": ["진리표에서 A=1, B=0인 한 줄만 1로 만들고 싶다.","그 줄의 최소항은 AB′다. 결과가 1인 줄의 최소항들을 더하거나 0인 줄의 최대항들을 곱해 함수를 만든다.","1인 줄은 곱해 더하고, 0인 줄은 더해 곱한다."],
+  "cq03-5": ["스위치 A와 B 중 딱 하나만 켜야 불이 들어와요. 이걸 식으로 어떻게 쓸까요?","‘A만 켜짐’에는 두 조건이 있어요. A는 켜져 있고 B는 꺼져 있어야 해요. 이렇게 한 가지 경우를 쓸 때도 A와 B를 모두 쓰는 게 표준형의 특징이에요.","한 경우의 두 조건은 AND, 켜지는 두 경우는 OR."],
   "cq03-6": ["카르노 맵 열 순서가 00, 01, 11, 10인 데는 이유가 있다.","옆 칸은 한 비트만 다르다. 양 끝도 이어진다. 대각선은 빼고 1, 2, 4, 8칸 직사각형으로 크게 묶는다.","끝과 끝은 이웃, 대각선은 남남. 하나 둘 넷 여덟!"],
   "cq03-7": ["카르노 맵에서 1인 두 칸을 묶었더니 A만 1로 같고 B는 바뀐다.","바뀌는 B를 지워 A만 쓴다. 같은 값이 0이면 A′를 남긴다. 여러 묶음에서 얻은 항은 OR로 합친다.","묶어 보니 변덕쟁이는 탈락, 한결같은 자리만 남아."],
   "cq03-8": ["버튼을 놓아도 직전 값을 기억하는 회로가 필요하다.","NOR형 RS 래치는 S로 1, R로 0을 만든다. 둘 다 0이면 유지하고 둘 다 1은 금지다. 래치는 레벨, 플립플롭은 보통 에지에 반응한다.","NOR형은 둘 다 쉬면 기억, 둘 다 켜면 금지."],
@@ -5255,7 +5255,7 @@ const COMPUTER_EXAMPLES={
  "cq03-2":["두 장치가 전선 하나를 같이 쓸 때","장치 A~1을 내보내요.","장치 B~Z로 물러나요. 전선에는 A의 1이 남아요.","B가 0을 내보내면 A의 1과 충돌해요. 그래서 차례를 기다리는 장치는 Z로 둬요."],
  "cq03-3":["같은 스위치를 두 번 검사하면","A가 0~0 AND 0 = 0","A가 1~1 AND 1 = 1","입력이 어느 쪽이든 A AND A의 결과는 A입니다."],
  "cq03-4":["AB + AB′를 줄이기","A 묶기~A(B + B′)","괄호 계산~B와 그 반대 중 하나는 항상 1","결과~A × 1 = A","B를 바꿔도 출력이 같으니 회로에서 빼도 됩니다."],
- "cq03-5":["두 입력이 다를 때만 켜지는 전등","A=0, B=1~A′B가 1","A=1, B=0~AB′가 1","두 경우를 OR로 이은 A′B + AB′가 최소항의 합입니다."],
+ "cq03-5":["스위치를 눌러 진리표 확인하기","A만 켜짐~AB′","B만 켜짐~A′B","두 최소항 중 하나라도 1이면 전등이 켜져요."],
  "cq03-6":["카르노 맵의 양 끝도 이웃인 이유","칸 순서~00 → 01 → 11 → 10","끝과 처음~10과 00은 앞 한 자리만 다름","종이를 원통처럼 말아 보세요. 한 비트만 다르면 가장자리도 맞닿습니다."],
  "cq03-7":["맵에서 1 두 칸을 묶으면","첫 칸~A=1, B=0 → AB′","옆 칸~A=1, B=1 → AB","두 칸을 묶을 때 변하는 B는 빠지고 공통인 A만 남습니다."],
  "cq03-8":["누르고 손을 떼도 켜진 전등","NOR 래치~S=1, R=0 → 켜기","손을 뗌~S=0, R=0 → 유지","끄기~S=0, R=1 → 끄기","입력이 사라져도 이전 출력이 남아 한 비트를 기억해요."],
@@ -5720,11 +5720,67 @@ function gateSymbols(){
  }
  list.append(table);return list;
 }
+function lampExample(card,items,point){
+ const [onlyA,onlyB]=items.map(item=>item.split('~'));
+ const switches=elem('div',undefined,'lamp-controls'),light=elem('output'),status=elem('span');
+ const bits=[1,0],controls=bits.map((_,i)=>{
+  const button=btn('',()=>{bits[i]^=1;draw()});
+  button.type='button';button.setAttribute('aria-label','스위치 '+(i?'B':'A'));
+  switches.append(button);return button;
+ });
+ const bulb=elem('span',undefined,'lamp-bulb');bulb.setAttribute('aria-hidden','true');
+ light.append(bulb,status);switches.append(light);
+ const table=elem('table',undefined,'lamp-truth'),head=elem('thead'),header=elem('tr'),body=elem('tbody');
+ table.setAttribute('aria-label','스위치 A와 B에 따른 전등의 진리표');
+ for(const label of ['번호','A','B','전등 F']){
+  const th=elem('th',label);th.scope='col';header.append(th);
+ }
+ head.append(header);table.append(head,body);
+ const rows=[],calculation=elem('span',undefined,'lamp-calculation');
+ for(let n=0;n<4;n++){
+  const a=n>>1,b=n&1,row=elem('tr');
+  row.append(elem('td',String(n)),elem('td',String(a)),elem('td',String(b)),elem('td',a!==b?'1 켜짐':'0 꺼짐'));
+  rows.push(row);body.append(row);
+ }
+ function draw(){
+  const [a,b]=bits,on=a!==b;
+  controls.forEach((button,i)=>{
+   button.textContent=(i?'B':'A')+' = '+bits[i];
+   button.setAttribute('aria-pressed',String(!!bits[i]));
+  });
+  rows.forEach((row,i)=>row.setAttribute('aria-current',String(i===2*a+b)));
+  light.dataset.on=String(on);
+  status.textContent=on?'F = 1 켜짐':'F = 0 꺼짐';
+  calculation.textContent='지금은 '+(2*a+b)+'번이에요. F = '+(a&(1-b))+' + '+((1-a)&b)+' = '+Number(on);
+ }
+ draw();
+ card.append(elem('p','0은 꺼짐, 1은 켜짐이에요. 두 스위치를 눌러 보세요. 표에서 지금 상태가 강조돼요.'),switches,table);
+ card.append(elem('strong','전등이 켜지는 2번과 1번을 볼까요?'),
+  basicsLines('**2번은 A만 켜져요.** A는 1이고 B는 0이에요. AND는 둘 다 1이어야 하니까 B를 뒤집어 1로 만들어요. B를 뒤집었다는 표시가 B′예요.'),
+  elem('p','A AND B′ = '+onlyA[1],'cg-point'),
+  basicsLines('**1번은 B만 켜져요.** A는 0이고 B는 1이니까 이번에는 A를 뒤집어요.'),
+  elem('p','A′ AND B = '+onlyB[1],'cg-point'),
+  basicsLines('AB′와 A′B는 각각 딱 한 가지 입력에서만 1이 돼요. 이렇게 모든 입력 변수를 AND로 묶은 식 하나를 **최소항**이라고 해요.'));
+ const sum=elem('div',undefined,'lamp-sum');
+ sum.append(elem('b',onlyA[0]+' 또는 '+onlyB[0]),elem('strong','F = '+onlyA[1]+' + '+onlyB[1]),
+  elem('span','+는 OR예요. '+point),calculation);
+ card.append(sum);
+ const more=elem('details',undefined,'first-check');
+ more.append(elem('summary','같은 전등을 꺼지는 경우로 표현하면?'),
+  basicsLines('표에서 F가 0인 경우는 0번과 3번이에요. 이번에는 각각 **그때만 0이 되는 식**을 만들어요. OR는 두 값이 모두 0일 때만 0이에요.'),
+  basicsLines('**둘 다 꺼짐**  A와 B가 모두 0이므로 A + B가 0이에요.'),
+  basicsLines('**둘 다 켜짐**  A와 B가 모두 1이므로 둘 다 뒤집으면 A′ + B′가 0이에요.'),
+  basicsLines('이렇게 모든 입력 변수를 OR로 묶은 식 하나가 **최대항**이에요. 어느 하나라도 0이면 불이 꺼지도록 두 식을 AND로 이어요.'),
+  elem('p','F = (A + B)(A′ + B′)','cg-point'),
+  basicsLines('두 식 모두 각 항에 A와 B가 빠짐없이 들어가서 **표준형**이에요. 표의 번호로 쓰면 켜지는 경우는 Σm(1, 2), 꺼지는 경우는 ΠM(0, 3)이에요.'));
+ card.append(more);
+}
 function computerExample(id,showNames=false){
  const [title,...items]=COMPUTER_EXAMPLES[id],point=items.pop();
  const card=elem('details',undefined,'cg-example');
  card.open=true;
  card.append(elem('summary','예시로 보기 — '+title));
+ if(id==='cq03-5'){lampExample(card,items,point);return card;}
  const shift=id==='cq02-19';
  const table=elem('table',undefined,shift?'cg-shift':'cg-pairs');
  table.setAttribute('aria-label',title);

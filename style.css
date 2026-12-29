@@ -743,6 +743,17 @@ body:not([data-view="home"]) .sync-line { display:none; }
 .cg-pairs td { text-align:left; }
 .cg-arrow,.cg-point,.cg-product strong,.cg-factors tfoot { color:var(--line-success-82d6a4); font-weight:650; }
 .cg-example p { margin:8px 0; }
+.lamp-controls { display:grid; grid-template-columns:1fr 1fr 1.55fr; gap:6px; align-items:stretch; }
+.lamp-controls button { padding:9px 2px; font-weight:700; font-size:1em; }
+.lamp-controls button[aria-pressed=true],.lamp-truth tr[aria-current=true] { background:var(--surface-success-183b2b); color:var(--ink-success-82d6a4); font-weight:700; }
+.lamp-controls output { display:flex; justify-content:center; align-items:center; gap:8px; font-weight:700; font-size:.95em; }
+.lamp-bulb { width:16px; height:16px; flex:none; border:2px solid currentColor; border-radius:50%; position:relative; margin-bottom:6px; }
+.lamp-bulb::after { content:""; position:absolute; bottom:-7px; left:50%; transform:translateX(-50%); width:9px; height:4px; background:currentColor; border-radius:0 0 3px 3px; }
+.lamp-controls output[data-on=true] .lamp-bulb { background:var(--ink-warm-ffe3a1); box-shadow:0 0 7px var(--ink-warm-ffe3a1); }
+.lamp-truth tr > :last-child { width:35%; }
+.lamp-sum { padding:10px; margin:12px 0; background:var(--surface-blue-1b2028); border-radius:12px; text-align:center; }
+.lamp-sum strong { display:block; font-size:1.14em; margin:4px 0; color:var(--ink-success-82d6a4); }
+.lamp-calculation { display:block; margin-top:6px; font-weight:650; }
 .cg-example .cg-grid { font-size:14px; }
 .cg-example .cg-grid :is(th,td) { padding:4px 1px; }
 .cg-product { margin-top:14px; }
