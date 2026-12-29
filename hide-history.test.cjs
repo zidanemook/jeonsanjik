@@ -63,7 +63,7 @@ for(const s of four){
 }
 assert.equal(run("conceptUnits('한국사').length"),0);
 run("go('memorize','')");noHistory('#memorizeBody');
-for(const s of four){const titles=J('MEMORIZE.sets.filter(x=>x.subject==='+JSON.stringify(s)+').map(x=>x.title)');for(const title of titles)assert.ok(text('#memorizeBody').includes(title),'memo stays: '+title);}
+for(const s of four){const titles=J('MEMORIZE.sets.filter(x=>!x.id.startsWith("english-writing-")&&x.subject==='+JSON.stringify(s)+').map(x=>x.title)');for(const title of titles)assert.ok(text('#memorizeBody').includes(title),'memo stays: '+title);}
 const hiddenMemo=run("MEMORIZE.sets.find(x=>x.subject==='한국사').id");
 for(const target of ['한국사','과목:한국사',hiddenMemo]){run('go("memorize",'+JSON.stringify(target)+')');assert.equal(run('view'),'home');}
 for(const v of ['subject','range','parts','concepts','basics']){run('go('+JSON.stringify(v)+',"한국사")');assert.equal(run('view'),'home');}
@@ -86,7 +86,7 @@ assert.match(text('#studyCreditCount'),/오늘 풀이 0회, 해설 0회/);
 assert.equal(run('Number($("#done").textContent)'),0);
 assert.ok(!run("resumeTarget('한국사').scope?.subject==='한국사'"));
 assert.deepEqual(J('({history:data.history,views:data.explanationViews,lastScopes:data.lastScopes,memo:data.memorizeShown,goals:data.dailyGoals})'),saved,'rendering preserves hidden records');
-const visibleMemo=run("MEMORIZE.sets.find(x=>x.subject==='영어').id");
+const visibleMemo=run("MEMORIZE.sets.find(x=>x.subject==='영어'&&!x.id.startsWith('english-writing-')).id");
 run('data.memorizeShown.push('+JSON.stringify(visibleMemo+':0')+');go("memorize","")');
 const reset=nodes.get('#memorizeBody').all.find(n=>n.tag==='button'&&n._text.startsWith('외울 것 전체 초기화'));
 assert.ok(reset);reset.onclick();

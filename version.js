@@ -1,1 +1,1 @@
-globalThis.APP_BUILD='chagog-v526-karnaugh';
+globalThis.APP_BUILD='chagog-v527-english-review';

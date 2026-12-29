@@ -91,7 +91,7 @@ assert.ok(!nodes.get('#retryStatus')._text.includes('같은 개념의 문제'),'
  const enTotal=run('questionCount('+en+')'),enLine='안 푼 핵심 문제 '+(enTotal-20)+'/'+enTotal;
  run("go('home')");assert.equal(menuDetail('#subjectList','영어'),enLine,'첫 화면 과목 줄');
  run("go('subject','영어')");assert.equal(nodes.get('#subjectSummary')._text,enLine+', 오늘 푼 문제 20개','과목 화면 요약(오늘 푼 문제는 서로 다른 문제 수)');
- run("go('range','영어')");assert.equal(menuDetail('#rangeList','Day 1 문장의 구조와 동사 유형'),'안 푼 핵심 문제 0/20, 첫 시도 20/20, 정답 20','범위 줄(v502 핵심 20문제만)');
+ run("go('range','영어')");assert.equal(menuDetail('#rangeList','Day 1 문장의 구조와 동사 유형'),'1회독 완료 · 다시 풀기, 첫 시도 20/20, 정답 20','범위 줄(v502 핵심 20문제만)');
  // 영어 범위 화면의 '학습 진도'는 Day 순서대로 나온다: Day 1 바로 다음이 Day 2이고, Day 2는 아직 풀지 않은 60문제다.
  {const rows=nodes.get('#rangeList').all.filter(n=>n.tag==='button').map(n=>n.children[0]?._text),d1=rows.indexOf('Day 1 문장의 구조와 동사 유형'),d2=rows.indexOf('Day 2 동사의 형태, 명사, 일치');
   assert.ok(d1>=0&&d2===d1+1,'학습 진도는 Day 1 다음에 Day 2: '+rows.slice(0,4).join(' / '));
@@ -133,16 +133,30 @@ assert.ok(!nodes.get('#retryStatus')._text.includes('같은 개념의 문제'),'
   assert.equal(menuDetail('#rangeList','Day 15 실전문제 연습'),'안 푼 핵심 문제 20/20, 첫 시도 0/20','Day 15 범위 줄');}
  // 문법 공식 훈련(v98): 마지막 Day(v115부터 Day 5, v151부터 Day 7, v204부터 Day 10) 다음에 ‘공식 훈련 새 문제 전체’ 범위, 그 아래 영역별로 접힌 공식 범위가 나온다. 공식 범위는 그 공식의 Day 문제와 새 문제를 함께 담는다.
  {const rows=nodes.get('#rangeList').all.filter(n=>n.tag==='button').map(n=>n.children[0]?._text),d7=rows.indexOf('Day 15 실전문제 연습'),f=rows.indexOf('공식 훈련 새 문제 전체');
-  // 영작 연습(v400): Day 15와 공식 훈련 사이에 '영작 연습 Day N' 목록(채점 없는 외울 것 화면으로 연다).
-  const w=rows.filter(t=>/^영작 연습 Day \d+$/.test(t));assert.ok(w.length>=2&&rows.indexOf(w[0])===d7+1&&rows.indexOf(w.at(-1))===d7+w.length,'Day 15 다음에 영작 연습: '+rows.slice(0,21).join(' / '));
-  assert.ok(d7>=0&&f===d7+w.length+1,'영작 연습 다음에 공식 훈련: '+rows.slice(0,21).join(' / '));
-  assert.equal(menuDetail('#rangeList','영작 연습 Day 1'),'51문장, 우리말과 재료를 보고 영작','영작 연습 Day 1 줄');
+  assert.ok(d7>=0&&f===d7+1,'Day 15 다음에 공식 훈련');
+  assert.ok(!texts('#rangeList').includes('영작 연습'));
   assert.equal(menuDetail('#rangeList','공식 훈련 새 문제 전체'),'안 푼 핵심 문제 20/20, 첫 시도 0/20','공식 훈련 새 문제 범위 줄');
   assert.equal(rows.filter(t=>run('ENGLISH_FORMULAS.areas.flatMap(a=>a.rules.map(r=>r.title))').includes(t)).length,66,'공식 범위 66개(v502: 핵심 문제가 없는 공식 범위는 줄이 없다)');}
  run("go('progress')");assert.equal(nodes.get('#total')._text,String(run('questionCount(data.cards.filter(isPlayable))')),'진행상황의 전체 문제');
  assert.equal(nodes.get('#done')._text,'20','진행상황의 오늘 푼 문제');
  for(const sel of ['#subjectList','#subjectSummary','#rangeList','#subjectStats','#card','#retryStatus'])assert.ok(!/문항|카드/.test(texts(sel)),sel+'에 문항/카드라는 말이 보인다: '+texts(sel).slice(0,120));
  run("go('quiz')");
+}
+{
+ const before=run('JSON.stringify(data.history)');
+ nodes.get('#card').all.find(n=>n.tag==='button'&&n._text==='Day 1 다시 풀기').onclick();
+ assert.equal(run('data.activePractice.cardId'),day1Order[0]);
+ assert.equal(nodes.get('#orderStatus')._text,'2회독 · 1/20');
+ answerCurrent(true);
+ run("dayStart=null;openScope({subject:'영어',topic:'Day 1'})");
+ assert.equal(run('data.activePractice.cardId'),day1Order[1]);
+ assert.equal(run('JSON.stringify(data.history.slice(0,-1))'),before);
+ assert.equal(nodes.get('#orderStatus')._text,'2회독 · 2/20');
+ run("go('subject','영어')");
+ assert.match(nodes.get('#memorizeHint')._text,/^1개 목록/);
+ run("go('memorize','english-writing-day1')");
+ assert.equal(run("viewSubject"),'과목:영어');
+ assert.ok(!nodes.get('#memorizeBody').all.some(n=>n._text?.includes('영작 연습')));
 }
 // 5) 기출 회차는 앱이 문제를 고르지 않는다 — 켜야 하는 모드가 아니라 회차의 기본 동작이다.
 //    복습 일정, 재시도 대기, 형제 간격 어느 것도 회차 안에서는 걸리지 않고,

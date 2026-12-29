@@ -374,8 +374,25 @@ function saveDraft(){if(!storageOK)return;persist();}
 let paperCursor=null;
 // 안 푼 문제만(방금 답한 문제의 해설 화면이면 그 문제는 남긴다).
 function unsolvedList(list){const {seen}=historyStats(),fb=data.quizFeedback?.cardId;return list.filter(c=>!seen.has(c.id)||c.id===fb);}
-// 이 범위에서 낼 문제 목록(①②③).
-function pickList(scope){return unsolvedList(catalogOrder(data.cards.filter(c=>isPlayable(c)&&inScope(c,scope))));}
+// 영어 Day만 완주 후 다시 풀 수 있다. 한 바퀴 안에서 같은 문제를 여러 번 풀어도 다음 회독으로 넘기지 않는다.
+// 첫 답 전의 시작 선택만 임시로 기억한다. 그 뒤에는 동기화된 풀이 기록으로 이어 간다.
+let dayStart=null;
+function dayPass(scope,list,skipReview){
+ if(scope.subject!=='영어'||scope.round||!/^Day (?:[1-9]|1[0-5])$/.test(scope.topic)||!list.length)return null;
+ const {seen:all}=historyStats();
+ if(list.some(c=>!all.has(c.id)))return null;
+ const ids=new Set(list.map(c=>c.id)),seen=new Set();
+ const rows=data.history.filter(h=>ids.has(h.cardId)&&(!skipReview||h.id!==skipReview))
+  .sort((a,b)=>(a.at||a.date||'').localeCompare(b.at||b.date||'')||(a.id||'').localeCompare(b.id||''));
+ let done=0;
+ for(const h of rows){seen.add(h.cardId);if(seen.size===ids.size){done++;seen.clear();}}
+ return done?{done,seen}:null;
+}
+function pickList(scope,list=catalogOrder(data.cards.filter(c=>isPlayable(c)&&inScope(c,scope))),pass=dayPass(scope,list,data.quizFeedback?.reviewId)){
+ if(!pass)return unsolvedList(list);
+ if(!pass.seen.size&&!data.quizFeedback&&!(dayStart?.topic===scope.topic&&dayStart.done===pass.done))return [];
+ return list.filter(c=>!pass.seen.has(c.id)||c.id===data.quizFeedback?.cardId);
+}
 function paperIndex(scope,list){if(!paperCursor||!sameScope(paperCursor.scope,scope))paperCursor={scope:{subject:scope.subject||'',topic:scope.topic||'',round:scope.round||''},index:0};
  if(paperWant){const k=list.findIndex(c=>c.id===paperWant);paperWant=null;if(k>=0)paperCursor.index=k;}
  if(paperCursor.index>=list.length||paperCursor.index<0)paperCursor.index=0;
@@ -809,6 +826,7 @@ function basicsLimit(body){
 function render(){if(updater&&updater.safePoint())return;contentWait=false;
  if(securityDialog?.open)securityDialog.close();
  // Old links, browser back, update restore and remote sessions may point at a hidden subject.
+ if(view==='memorize'&&!WRITING_ENABLED&&viewSubject.startsWith(WRITING_SET))viewSubject=MEMO_SCOPE+'영어';
  const memoSubject=viewSubject.startsWith('과목:')?viewSubject.slice(3):MEMORIZE.sets.find(x=>x.id===viewSubject)?.subject;
  if(!subjectVisible(viewSubject)||(view==='memorize'&&!subjectVisible(memoSubject))){view='home';viewSubject='';}
  if(view==='parts'&&!PARTS_STATUS)view='subject'; // 남아 있던 방문 기록이나 새로고침 복원으로 들어와도 과목 화면으로
@@ -918,7 +936,8 @@ function renderHome(){
 // 외울 것: 목록 화면(viewSubject 비어 있음) → 한 목록 화면(viewSubject = 목록 id). 가림, 확인은 이 화면에서만 쓰고 저장하지 않는다.
 const MEMO_SCOPE='과목:';
 // 영작 연습 목록(memorize.js의 english-writing-day<N>)은 외울 것과 같은 화면에서 영작 카드로 그리고, 영어 연습 범위의 '영작 연습'에서도 연다.
-const WRITING_SET='english-writing-';
+const WRITING_SET='english-writing-',WRITING_ENABLED=false;
+function visibleMemoSets(){return MEMORIZE.sets.filter(s=>subjectVisible(s.subject)&&(WRITING_ENABLED||!s.id.startsWith(WRITING_SET)));}
 // 외울 것에서 눌러 연 칸은 풀이 기록과 함께 저장한다(data.memorizeShown, 칸 이름의 목록). 새로 고쳐도, 목록을 다시 열어도 남고 '초기화'로만 가려진다.
 let memorizeShown=new Set();
 // 사진 목록에서 한 줄에 놓을 사진 수(1~4). 기기마다 따로 기억한다(화면 폭이 기기마다 달라서 동기화하지 않는다).
@@ -936,10 +955,10 @@ function renderMemorize(){
  if(!subject&&!set&&Content.memoKnown(viewSubject)){$('#memorizeTitle').textContent=MEMORIZE.sets.find(x=>x.id===viewSubject)?.title||'외울 것';renderContentLoad(body,'',Content.needMemo(viewSubject),null);return;}
  if(!set){
   body.append(elem('p','가려 둔 칸을 먼저 떠올린 뒤 눌러서 확인해요. 공부한 범위까지만 들어 있어요.','status'));
-  const list=elem('div',undefined,'menu-list'),sets=MEMORIZE.sets.filter(x=>subjectVisible(x.subject)&&(!subject||x.subject===subject));
+  const list=elem('div',undefined,'menu-list'),visible=visibleMemoSets(),sets=visible.filter(x=>!subject||x.subject===subject);
   for(const x of sets)list.append(menuItem(x.title,(subject?'':x.subject+', ')+MEMORIZE.size(x)+'칸'+((n=>n?', '+n+'칸 확인':'')([...memorizeShown].filter(k=>k.startsWith(x.id+':')).length))+(data.memorizeLast===x.id?', 마지막으로 본 목록':''),()=>{if(data.memorizeLast!==x.id){data.memorizeLast=x.id;saveDraft();}go('memorize',x.id);}));
   body.append(list);
-  {const visibleKey=k=>!conceptKey(k)&&MEMORIZE.sets.some(s=>subjectVisible(s.subject)&&k.startsWith(s.id+':')),cells=[...memorizeShown].filter(visibleKey).length;if(cells){const reset=btn('외울 것 전체 초기화 ('+cells+'칸 확인함)',()=>{memorizeShown=new Set([...memorizeShown].filter(k=>!visibleKey(k)));memorizeSave();render();notify('모든 목록의 확인 표시를 지웠어요.');});reset.type='button';body.append(reset);}}
+  {const visibleKey=k=>!conceptKey(k)&&visible.some(s=>k.startsWith(s.id+':')),cells=[...memorizeShown].filter(visibleKey).length;if(cells){const reset=btn('외울 것 전체 초기화 ('+cells+'칸 확인함)',()=>{memorizeShown=new Set([...memorizeShown].filter(k=>!visibleKey(k)));memorizeSave();render();notify('모든 목록의 확인 표시를 지웠어요.');});reset.type='button';body.append(reset);}}
   return;
  }
  const total=MEMORIZE.size(set),keys=[];keyAct.cards=set.id.startsWith(WRITING_SET);
@@ -1015,7 +1034,7 @@ function renderSubject(){
   $('#subjectLevel').replaceChildren(elem('span','Lv '+l.level+', 다음 레벨까지 '+(l.need-l.into)+' XP, 이 과목 누적 '+l.xp+' XP'),bar,badgeChips(subjectBadges()[s]||emptyBadges(),s),elem('span','뱃지를 누르면 무엇으로 정해지는지 보여 줘요.','tier-note'));}
  $('#subjectSummary').textContent=countLine(cards)+', 오늘 푼 문제 '+solvedOn(ids,today)+'개';
  // 외울 것은 과목 안에 둔다(2026-09-19 사용자: "외울것들은 과목별로 분류해서 정리해라 … 국어는 국어 클릭하면 거기서 외울것에 넣는방식").
- const sets=MEMORIZE.sets.filter(x=>x.subject===s),memo=$('#openMemorize');memo.hidden=!sets.length;
+ const sets=visibleMemoSets().filter(x=>x.subject===s),memo=$('#openMemorize');memo.hidden=!sets.length;
  if(sets.length)$('#memorizeHint').textContent=sets.length+'개 목록, '+sets.reduce((n,x)=>n+MEMORIZE.size(x),0)+'칸: '+sets.slice(0,3).map(x=>x.title).join(', ')+(sets.length>3?' 외':'');
  // 파트별 상태(v145): 파트가 있는 과목만.
  // 기초 개념 공부(v380): 켠 과목만. 읽음 수와 이어 읽을 파트.
@@ -1034,7 +1053,8 @@ function renderRange(){
  const option=(g,title,sc,extra)=>{const inside=cards.filter(c=>inScope(c,sc)),p=firstPass(new Set(inside.map(c=>c.id)));if(!inside.length&&!extra)return;
   const total=questionCount(inside),first='첫 시도 '+p.answered+'/'+total+(p.answered?', 정답 '+p.correct:'');
   const {seen}=historyStats(),left=questionCount(inside.filter(c=>!seen.has(c.id))),detail='안 푼 핵심 문제 '+left+'/'+total+', '+first;
-  g.append(menuItem(title,detail+(extra?', '+extra:''),()=>openScope(sc)));};
+  const pass=dayPass(sc,inside),progress=pass?(pass.seen.size?(pass.done+1)+'회독 중 '+pass.seen.size+'/'+total:pass.done+'회독 완료 · 다시 풀기')+', '+first:detail;
+  g.append(menuItem(title,progress+(extra?', '+extra:''),()=>openScope(sc)));};
  // 공무원 기출은 과목마다 회차가 40개 가까이 된다. 한 줄로 늘어놓으면 휴대폰에서 원하는 회차를 찾기 어려워
  // 연도별로 접는다(range-fold 안에 range-fold). 최신 연도가 맨 위이고, 지금 풀던 회차가 든 연도(없으면 최신 연도)만 펼쳐 둔다.
  const paperYears=(parent,current)=>{
@@ -1058,7 +1078,7 @@ function renderRange(){
   const other=group('그 밖의 범위',!(studyScope(round)!==null||round==='core'));option(other,'한국사 전체',scope(''));
  }else if(s==='영어'){const g=group('학습 진도');option(g,'Day 1 문장의 구조와 동사 유형',scope('','Day 1'),moreNote(scope('','Day 1')));option(g,'Day 2 동사의 형태, 명사, 일치',scope('','Day 2'),moreNote(scope('','Day 2')));option(g,'Day 3 분사, 준동사, 관사와 도치',scope('','Day 3'),moreNote(scope('','Day 3')));option(g,'Day 4 형용사, 부사와 비교 구문',scope('','Day 4'),moreNote(scope('','Day 4')));option(g,'Day 5 접속사, 관계사, 가정법과 도치',scope('','Day 5'),moreNote(scope('','Day 5')));option(g,'Day 6 무작위 문법 포인트 찾기 훈련',scope('','Day 6'),moreNote(scope('','Day 6')));option(g,'Day 7 무작위 문법 포인트 찾기 훈련',scope('','Day 7'),moreNote(scope('','Day 7')));option(g,'Day 8 무작위 문법 포인트 찾기 훈련',scope('','Day 8'),moreNote(scope('','Day 8')));option(g,'Day 9 무작위 문법 포인트 찾기 훈련',scope('','Day 9'),moreNote(scope('','Day 9')));option(g,'Day 10 무작위 문법 포인트 찾기 훈련',scope('','Day 10'),moreNote(scope('','Day 10')));option(g,'Day 11 실전문제 연습',scope('','Day 11'),moreNote(scope('','Day 11')));option(g,'Day 12 실전문제 연습',scope('','Day 12'),moreNote(scope('','Day 12')));option(g,'Day 13 실전문제 연습',scope('','Day 13'),moreNote(scope('','Day 13')));option(g,'Day 14 실전문제 연습',scope('','Day 14'),moreNote(scope('','Day 14')));option(g,'Day 15 실전문제 연습',scope('','Day 15'),moreNote(scope('','Day 15')));
   // 영작 연습(v400): 학습 Day마다 채점 없는 영작 카드 목록. 누르면 외울 것 화면에서 그 목록을 연다.
-  {const sets=MEMORIZE.sets.filter(x=>x.id.startsWith(WRITING_SET));if(sets.length){const w=group('영작 연습 (채점 없이 눌러서 답 확인)');
+  {const sets=visibleMemoSets().filter(x=>x.id.startsWith(WRITING_SET));if(sets.length){const w=group('영작 연습 (채점 없이 눌러서 답 확인)');
    for(const x of sets){const n=[...memorizeShown].filter(k=>k.startsWith(x.id+':')).length;w.append(menuItem(x.title,MEMORIZE.size(x)+'문장, 우리말과 재료를 보고 영작'+(n?', '+n+'문장 확인':''),()=>{if(data.memorizeLast!==x.id){data.memorizeLast=x.id;saveDraft();}go('memorize',x.id);}));}}}
   // 문법 공식 훈련: 공식(규칙) 하나가 범위 하나다. 그 공식의 영어 Day 문제와 새 훈련 문제를 함께 담고, 영역별로 접어 둔다(지금 풀던 공식의 영역만 펼침).
   const formulas=group('문법 공식 훈련');option(formulas,'공식 훈련 새 문제 전체',scope('','문법 공식 훈련'),moreNote(scope('','문법 공식 훈련')));
@@ -1102,18 +1122,21 @@ function renderQuiz(){
  const noteFocus=document.activeElement?.id==='noteInput',noteCaret=noteFocus?document.activeElement.selectionStart:null;
  const scope=scopeOf(),playable=data.cards.filter(isPlayable),ordered=orderedScope(scope.round);
  $('#scopeLabel').textContent=scopeLabel(scope);renderScopeStatus(scope);
- const paperAll=catalogOrder(playable.filter(c=>inScope(c,scope))),chosen=pickList(scope);
+ const paperAll=catalogOrder(playable.filter(c=>inScope(c,scope))),pass=dayPass(scope,paperAll,data.quizFeedback?.reviewId),chosen=pickList(scope,paperAll,pass);
  const sequential=chosen.length>0,at=sequential?paperIndex(scope,chosen):-1;
  const feedback=data.quizFeedback&&chosen.find(c=>c.id===data.quizFeedback.cardId);
  const card=feedback||(sequential?chosen[at]:null);
  if(sequential&&card&&scope.subject)quizSeat(scope,card.id);
  $('#retryStatus').textContent='';
  const place=card?chosen.findIndex(c=>c.id===card.id)+1:chosen.length;
- $('#orderStatus').textContent=sequential?place+'/'+chosen.length+' (안 푼 문제만, '+(paperRoundScope(scope)?'원문 순서)':'번호 순서)'):'';$('#orderStatus').hidden=!sequential;
+ $('#orderStatus').textContent=pass&&sequential?(pass.done+1)+'회독 · '+(pass.seen.size+1)+'/'+paperAll.length:sequential?place+'/'+chosen.length+' (안 푼 문제만, '+(paperRoundScope(scope)?'원문 순서)':'번호 순서)'):'';$('#orderStatus').hidden=!sequential;
  const root=$('#card');root.replaceChildren();root.classList.toggle('paper-card',!!Hanneung.get(card?.id)&&!feedback);root.classList.toggle('gichul-card',!!Gichul.get(card?.id));root.classList.toggle('feedback-card',!!feedback);
  if(!card){
   if(paperAll.length&&!chosen.length){
-   root.append(elem('h2',paperRoundScope(scope)?'이 회차를 모두 풀었어요':'이 범위 문제를 모두 풀었어요'),elem('p',scopeLabel(scope)+' '+paperAll.length+'문제를 한 번씩 모두 풀었어요. 푼 문제는 다시 나오지 않아요.'));
+   if(pass){
+    root.append(elem('h2','이 범위 문제를 모두 풀었어요'),elem('p',scope.topic+' '+pass.done+'회독 완료. 다시 풀어도 첫 시도 점수와 풀이 기록은 그대로 남아요.'));
+    root.append(btn(scope.topic+' 다시 풀기',()=>{dayStart={topic:scope.topic,done:pass.done};paperCursor=null;render();window.scrollTo(0,0);},'primary'));
+   }else root.append(elem('h2',paperRoundScope(scope)?'이 회차를 모두 풀었어요':'이 범위 문제를 모두 풀었어요'),elem('p',scopeLabel(scope)+' '+paperAll.length+'문제를 한 번씩 모두 풀었어요. 푼 문제는 다시 나오지 않아요.'));
    {const nb=conceptNextBtn(scope,paperAll);if(nb){keyAct.enter=nb.onclick;root.append(nb);}}
    if(scope.subject)root.append(btn('다른 범위 고르기',()=>go('range',scope.subject)));
    return;
