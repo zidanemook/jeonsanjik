@@ -6108,7 +6108,7 @@ const KO_VISUALS={
  "logic-ch3-syllogism":["nest","mail","두 전제를 이어 주는 말은 어디로 갈까?","작은 봉투를 큰 봉투에 차례로 넣어요. 맨 안쪽 것을 꺼내려면 바깥 봉투도 거쳐야 하죠.","큰 무리~동물","가운데 무리~모든 새는 동물","작은 무리~모든 참새는 새","두 전제를 잇고 결론에서 사라지는 말이 매개념이에요.","‘모든 새는 동물’에서 동물 전체를 말했나요?","새 전체만 다뤘어요. 이때 ‘새’는 범위 전체를 가리켜 주연되고, ‘동물’은 주연되지 않아요.","삼단 논법",["소개념과 대개념~결론 ‘모든 참새는 동물’에서 주어 참새는 소개념, 술어 동물은 대개념이에요.","주연~무리 전체를 말하면 주연돼요. ‘모든 새는 동물’은 새 전체를 말하지만 동물 전체를 말하지 않아요.","주연되는 쪽~A는 주어, E는 양쪽, I는 없음, O는 술어예요."]],
  "logic-ch3-rules":["join","picture","같은 무리에 속하면 서로 같을까?","큰 운동장에 두 팀이 들어왔어요. 운동장이 같다고 두 팀의 선수가 같아지는 건 아니에요.","첫 전제~고양이는 모두 동물","둘째 전제~강아지도 모두 동물","잘못된 결론~고양이는 모두 강아지","‘동물’이라는 말이 두 번 나와도 같은 동물을 가리킨다는 보장은 없어요.","어느 말이 매개념일까요?","두 전제에 공통으로 나오고 결론에서 빠지는 ‘동물’이에요.","삼단 논법의 오류",["부당 주연~전제에서 ‘동물 일부’만 이야기하고 결론에서 ‘동물 전체’로 넓히면 안 돼요.","부정 전제~부정 전제가 하나면 타당한 결론도 부정이어야 해요. 둘 다 부정이면 두 대상을 이을 수 없어요.","특칭 둘~‘어떤 학생은 가수’와 ‘어떤 학생은 선수’의 학생이 같다는 보장은 없어요."]],
  "logic-ch3-forms":["path","mail","식과 격을 따로 읽는 이유는?","우편물에 붙은 종류 표시와 주소를 따로 봐요. 식은 문장의 유형, 격은 매개념의 자리예요.","대전제~모든 꽃은 식물이다","소전제~모든 장미는 꽃이다","결론~모든 장미는 식물이다","식은 세 문장의 종류, 격은 매개념의 위치예요. 결론부터 찾으세요.","소전제가 먼저 제시되면 격도 달라질까요?","아니요. 결론의 술어인 ‘식물’이 있는 대전제를 먼저 놓고 판정해요.","식과 격",["식~대전제, 소전제, 결론이 모두 전칭 긍정이면 AAA예요.","격~매개념의 자리 순서가 주어와 술어면 1격, 술어 둘은 2격, 주어 둘은 3격, 술어와 주어면 4격이에요.","형식 수~각 문장에 네 종류가 있으니 4×4×4 = 64가지 식, 각 식에 4격을 적용하면 256가지예요."]],
- "logic-ch4-predicate":["fork","book","‘모든’과 ‘어떤’은 확인 방법이 왜 다를까?","출석부를 들고 한 명씩 확인해요. 전원 출석은 끝까지 봐야 하지만 결석자가 있다는 건 한 명만 찾으면 돼요.","술어~그 사람이 출석했다","모든 사람 ∀~모든 이름에 출석 표시","어떤 사람 ∃~출석 표시가 적어도 하나","‘전부 출석’은 모두 확인해요. ‘출석한 사람이 있다’는 한 명이면 돼요.","첫 학생이 출석했다면 어디까지 알까요?","‘어떤 학생은 출석했다’까지예요. 나머지는 아직 확인하지 않았어요.","술어와 양화",["술어~‘○○이 뛰었다’에 ‘민준’을 넣으면 참과 거짓을 따질 수 있어요.","논의 영역~‘모두 왔다’가 우리 반 전원인지 학교 전원인지 먼저 정해요.","반례~한 명이라도 안 오면 ‘모두 왔다’는 거짓이에요."]],
+ "logic-ch4-predicate":["attendance","book","‘모든 학생’과 ‘어떤 학생’을 기호로 어떻게 쓸까?","출석부를 손으로 가리고 철수 한 줄만 보세요. 철수가 왔으니 ‘어떤 학생은 출석했다’는 이미 참이에요. ‘모든 학생이 출석했다’까지 참이라고 하려면 나머지 세 명도 확인해야 해요.","출석부","모든 학생이 출석했다.","어떤 학생은 출석했다.","‘철수가 출석했다’에서 이름만 바꿔 볼게요. 출석했는지 확인할 학생은 우리 반 네 명이에요.","수요일에는 지수만 출석했어요. 두 문장 중 어느 쪽이 참일까요?","‘어떤 학생은 출석했다’만 참이에요. 지수가 출석했으니 한 명 이상이지만 네 명 전부는 아니에요.","술어와 양화",["기호 읽기~∀x는 ‘모든 x에 대해’, ∃x는 ‘어떤 x가 적어도 하나 있어’라고 읽어요. 이 단원에서 (∀) Px와 (∃) Px로 줄여 쓴 식도 각각 ∀x P(x), ∃x P(x)와 같은 뜻이에요.","술어~P(x)의 x에 철수를 넣으면 P(철수), 즉 ‘철수가 출석했다’예요. 월요일에는 P(철수)가 참이고 P(민수)는 거짓이에요.","논의 영역~이 출석부에서 ‘모든 학생’은 우리 반 네 명이에요. 이렇게 판단할 대상의 범위를 논의 영역이라고 해요.","반례~월요일에 ‘모든 학생이 출석했다’가 틀렸다는 걸 보여 주는 한 사람, 결석한 민수가 반례예요."]],
  "logic-ch4-symbol":["flip","stamp","‘모두 제출했다’를 부정하려면?","검사 도장 하나가 빠진 서류철도 ‘전부 확인 완료’라고 할 수 없어요.","원문~모든 학생이 제출했다","틀리게 만드는 장면~민수 한 명이 아직 안 냈다","정확한 부정~제출하지 않은 학생이 있다","‘모두 했다’를 부정하려면 안 한 사람 하나만 찾으면 돼요.","‘늦은 사람이 있다’의 부정은요?","늦은 사람이 한 명도 없어요. 즉 모두 늦지 않았다는 뜻이에요.","양화와 부정",["부분 부정~‘전원이 낸 것은 아니다’ → 안 낸 사람이 적어도 한 명 있어요.","전체 부정~‘낸 사람이 없다’ → 누구도 내지 않았어요.","기호~모든 학생이 제출했다면 학생 → 제출. 제출한 학생이 있다면 학생이면서 제출한 한 명을 찾아요."]],
  "logic-ch4-inference":["path","search","‘어떤’이라는 말이 두 번 나오면 같은 사람일까?","분실물 표 두 장에 ‘누군가’라고만 쓰여 있어요. 이름이 없으면 같은 사람으로 합칠 근거가 없어요.","한 사람을 고름~어떤 선수는 학생이다","모두에게 적용~모든 학생은 출입증이 있다","같은 사람을 추적~어떤 선수는 출입증이 있다","‘어떤’이 두 번 나오면 서로 다른 사람일 수 있어요.","둘째 전제가 ‘어떤 학생은 출입증이 있다’라면요?","그 학생이 처음의 선수와 다를 수 있어요. 결론을 보장할 수 없어요.","양화 추론",["같은 사람~어떤 학생은 선수 ＋ 모든 선수는 훈련 → 훈련하는 학생이 있어요.","다른 사람~어떤 학생은 가수 ＋ 어떤 학생은 선수 → 가수인 선수가 있는지는 몰라요.","한 명에서 존재로~민지가 선수임을 확인하면 선수가 적어도 한 명 있다는 결론은 가능해요."]],
  "logic-ch5-induction":["sample","cup","조사한 사람이 많으면 무조건 믿어도 될까?","수프를 젓지 않고 표면만 백 번 뜨면 바닥의 건더기는 안 보여요. 표본이 누구를 대표하는지 봐요.","조사 대상~마을 주민 전체","실제 응답자~체육관 회원 500명","주장~주민 대부분이 운동을 좋아한다","표본이 많아도 한쪽에 쏠리면 전체를 대표하기 어려워요.","다른 동네 헬스장 회원도 추가하면 충분할까요?","여전히 운동 시설 이용자에 치우쳐요. 이 마을의 비이용자도 조사해야 해요.","귀납의 강도",["표본 수~같은 추출 방식이라면 5명보다 500명의 의견이 일반적으로 더 안정적이에요.","대표성~모든 시간대 손님을 조사하려면 아침 손님만 뽑아선 부족해요.","결론의 세기~열 번 다 맞았다는 근거로 ‘앞으로 반드시 맞는다’까지 확정할 수 없어요."]],
@@ -6282,7 +6282,57 @@ function koNode(text,i){
  const [name,desc]=text.split('~'),node=elem('div',undefined,'ko-node ko-n'+i);
  node.append(elem('b',name),elem('span',desc));return node;
 }
+function koAttendance([title,all,some]){
+ const figure=elem('div',undefined,'ko-diagram ko-attendance');
+ const sentence=elem('div',undefined,'ko-pair ko-subject');
+ for(const [word,label] of [['철수가','주어'],['출석했다.','서술어']]){
+  const chunk=elem('div');chunk.append(elem('b',word),elem('small',label));sentence.append(chunk);
+ }
+ const formula=elem('div',undefined,'ko-formula');
+ formula.append(elem('strong','P(x) = “x가 출석했다”'),
+  elem('p','x는 학생 이름을 넣는 자리예요. ‘출석했다’라는 조건을 술어 P라고 할게요.'),
+  elem('p','철수를 넣으면 P(철수), 민수를 넣으면 P(민수)예요.'));
+ figure.append(sentence,formula,elem('p','몇 명이 출석해야 참일까요? P(x) 앞에 ∀x나 ∃x를 붙여 나타내는 걸 양화라고 해요.'));
+ const statements=[['∀x','네 명 모두',all],['∃x','적어도 한 명',some]];
+ for(const [symbol,meaning,text] of statements){
+  const line=elem('div',undefined,'ko-quantifier'),symbolCell=elem('div'),description=elem('div');
+  symbolCell.append(elem('strong',symbol),elem('small',meaning));
+  description.append(elem('b',symbol+' P(x)'),elem('span',text));
+  line.append(symbolCell,description);figure.append(line);
+ }
+ figure.append(elem('strong','두 문장이 참인지 출석부로 확인해 봐요.'));
+ const table=elem('table'),head=elem('thead'),body=elem('tbody'),row=elem('tr');
+ const days=['월요일','화요일'];
+ for(const label of [title,...days]){
+  const th=elem('th',label);th.scope='col';row.append(th);
+ }
+ head.append(row);
+ for(const name of ['철수','영희','민수','지수']){
+  const tr=elem('tr'),student=elem('th',name);student.scope='row';tr.append(student);
+  for(const day of days){
+   const absent=name==='민수'&&day==='월요일';
+   const cell=elem('td',undefined,absent?'absent':'present');
+   const mark=elem('span',absent?'✕':'✓');mark.setAttribute('aria-hidden','true');
+   cell.append(mark,elem('span',absent?'결석':'출석'));tr.append(cell);
+  }
+  body.append(tr);
+ }
+ table.append(head,body);figure.append(table);
+ function compare([symbol,,text],results){
+  const block=elem('section'),pair=elem('div',undefined,'ko-pair');
+  results.forEach(([truth,reason],i)=>{
+   const verdict=elem('div',undefined,truth?'present':'absent');
+   verdict.append(elem('b',days[i]+' '+(truth?'참':'거짓')),elem('span',reason));pair.append(verdict);
+  });
+  block.append(elem('strong',symbol+' P(x)  '+text),pair);figure.append(block);
+ }
+ compare(statements[0],[[false,'민수가 결석했어요.'],[true,'네 명 다 왔어요.']]);
+ compare(statements[1],[[true,'철수 한 명만 확인해도 충분해요.'],[true,'네 명 모두 왔으니 한 명 이상이죠.']]);
+ figure.append(elem('p','‘어떤’은 ‘적어도 한 명’이라서 전원 출석한 화요일에는 두 문장이 모두 참이에요.'));
+ return figure;
+}
 function koDiagram(mode,parts){
+ if(mode==='attendance')return koAttendance(parts);
  const grid=elem('div',undefined,'ko-diagram ko-'+mode);
  const nodes=parts.map(koNode);
  const link=(d,cls='ko-connector')=>koVector('0 0 240 30',[d],cls);

@@ -1361,6 +1361,29 @@ body[data-view="quiz"] main { padding-top:14px; }
 .ko-sketch { flex:none; width:clamp(46px,13vw,66px); color:var(--ink-neutral-d4e5ff); stroke-width:2.7; }
 .ko-svg .ko-line-1 { color:var(--line-success-82d6a4); }
 .ko-diagram,.ko-words { margin:14px auto; text-align:center; max-width:580px; }
+.ko-attendance { line-height:1.45; word-break:keep-all; overflow-wrap:anywhere; }
+.ko-attendance table { width:100%; table-layout:fixed; border-collapse:separate; border-spacing:0; border:1px solid var(--line-blue-535d6b); border-radius:12px; overflow:hidden; }
+.ko-attendance th,.ko-attendance td { padding:6px 2px; font-size:.92em; text-align:center; }
+.ko-attendance thead { background:var(--surface-blue-344963); }
+.ko-attendance tbody :is(th,td) { border-top:1px solid var(--line-blue-535d6b); }
+.ko-attendance td span:first-child { font-weight:800; margin-right:5px; }
+.ko-attendance .present { color:var(--ink-success-82d6a4); }
+.ko-attendance .absent { color:var(--ink-danger-ffb1b1); background:var(--surface-danger-49282e); }
+.ko-attendance section { margin:14px 0; }
+.ko-attendance .ko-pair { margin-top:5px; gap:6px; font-size:.92em; }
+.ko-attendance .ko-pair div { border-radius:10px; padding:7px 4px; }
+.ko-attendance .ko-pair .present { background:var(--surface-success-183b2b); }
+.ko-attendance b { display:block; }
+.ko-attendance .ko-subject div { padding:5px; border:1px solid var(--line-blue-535d6b); }
+.ko-attendance .ko-subject b,.ko-attendance .ko-quantifier strong { font-size:1.15em; }
+.ko-attendance .ko-formula { margin:10px 0; }
+.ko-attendance .ko-formula strong { color:var(--ink-success-82d6a4); }
+.ko-attendance .ko-formula p { margin-top:4px; }
+.ko-attendance .ko-quantifier { display:grid; grid-template-columns:34% 1fr; align-items:center; margin:8px 0; padding:7px 0; border-radius:10px; background:var(--surface-blue-344963); }
+.ko-attendance .ko-quantifier small { display:block; }
+.ko-attendance .ko-quantifier div + div { border-left:1px solid var(--line-blue-535d6b); padding:0 4px; }
+.ko-attendance > strong { display:block; margin:16px 0 6px; }
+.ko-attendance > p:last-child { font-weight:700; }
 .ko-connector { width:100%; height:30px; color:var(--line-success-82d6a4); }
 .ko-node {
   display:flex; flex-direction:column; justify-content:center; align-items:stretch; min-width:0;
