@@ -1,1 +1,1 @@
-globalThis.APP_BUILD='chagog-v523-attendance';
+globalThis.APP_BUILD='chagog-v524-inline-dictionary';

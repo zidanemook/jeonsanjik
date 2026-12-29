@@ -6040,11 +6040,6 @@ function renderConceptPart(x,body){
   const computer=u.subject==='컴퓨터일반'?computerIndex(m.box):null;
   linkDictionaryWords(body,x.id,computer);
   const bar=elem('div',undefined,'word-guide');
-  if(computer){
-   const open=btn('개념 사전',()=>showWordDictionary(x.id,null,computer),'word-search');
-   open.type='button';open.setAttribute('aria-haspopup','dialog');
-   bar.append(open);
-  }
   bar.append(elem('small',computer?'점선 밑줄을 누르면 뜻과 예시가 열려요.':'점선 밑줄을 눌러 비유를 보세요.'));
   const anchor=start?.querySelector('.part-hook')||body.querySelector('.status');
   anchor?.after(bar);

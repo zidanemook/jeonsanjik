@@ -769,7 +769,6 @@ body:not([data-view="home"]) .sync-line { display:none; }
 .part-start .part-rule li:last-child { padding:0; color:inherit; font-weight:500; }
 .word-guide,.dict-head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:10px 0; }
 .word-guide small,.security-dict small { color:var(--ink-neutral-d1d7e0); }
-.word-search { padding:7px 12px; font-weight:700; color:var(--ink-neutral-d4e5ff); border:1px solid var(--line-blue-535d6b); }
 button.security-word { display:inline; background:transparent; font:inherit; line-height:inherit; letter-spacing:inherit; color:inherit; border:none; padding:0; border-radius:2px; min-height:0; width:auto; text-align:inherit; white-space:inherit; word-break:inherit; overflow-wrap:anywhere; text-decoration:underline dotted; text-underline-offset:.23em; }
 button.security-word:hover,button.security-word:focus-visible { color:var(--line-success-82d6a4); text-decoration:underline; }
 .security-dict { box-sizing:border-box; width:min(94vw,520px); max-height:82vh; max-height:82dvh; padding:0 18px 18px; line-height:1.65; border-radius:18px; background:var(--surface-blue-1b2028); color:var(--ink-neutral-fff); border:1px solid var(--line-blue-535d6b); overflow:auto; overscroll-behavior:contain; word-break:keep-all; overflow-wrap:anywhere; }
