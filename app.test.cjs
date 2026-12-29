@@ -673,12 +673,13 @@ run("openScope({subject:'한국사',round:'lecture-02'})");
  const lab=run("computerExample('cq03-8')");
  const [set,release,reset]=lab.all.filter(n=>n.tag==='button');
  const output=lab.all.find(n=>n.tag==='output');
+ const circuit=lab.all.find(n=>n.tag==='img');
  const state=()=>output.children[1].textContent;
  assert.equal(state(),'Q = 0 꺼짐');
- set.onclick();assert.equal(state(),'Q = 1 켜짐');
- release.onclick();assert.equal(state(),'Q = 1 켜짐');
- reset.onclick();assert.equal(state(),'Q = 0 꺼짐');
- release.onclick();assert.equal(state(),'Q = 0 꺼짐');
+ set.onclick();assert.equal(state(),'Q = 1 켜짐');assert.equal(circuit.src,run("latchDiagram(1,0,1)"));
+ release.onclick();assert.equal(state(),'Q = 1 켜짐');assert.equal(circuit.src,run("latchDiagram(0,0,1)"));
+ reset.onclick();assert.equal(state(),'Q = 0 꺼짐');assert.equal(circuit.src,run("latchDiagram(0,1,0)"));
+ release.onclick();assert.equal(state(),'Q = 0 꺼짐');assert.equal(circuit.src,run("latchDiagram(0,0,0)"));
 }
 // 산술 오른쪽 이동의 두 부호를 비교하고 논리, 순환과 구분한다.
 {

@@ -5880,6 +5880,58 @@ function karnaughExample(card,outputs,answer){
   elem('p','상하좌우로 이웃한 1을 1, 2, 4, 8칸처럼 2의 거듭제곱 크기의 직사각형으로 묶어요. 대각선 두 칸만 묶을 수는 없어요.'));
  lab.append(proof,wrap);card.append(lab);
 }
+// NOR 두 개의 안정된 출력과 교차 되먹임. S=R=1인 금지 상태는 실습에서 선택하지 않는다.
+function latchDiagram(s,r,q){
+ const inv=1-q;
+ return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 346" width="800" height="692" lang="ko">
+ <title>NOR 게이트 두 개로 만든 R-S 래치</title>
+ <desc>위 게이트의 출력 Q는 아래 게이트로, 아래 게이트의 출력 Q′는 위 게이트로 되돌아갑니다. 가운데 교차점에서는 연결되지 않습니다.</desc>
+ <style>
+  text { font:700 21px Arial,"Malgun Gothic",sans-serif; text-anchor:middle; fill:currentColor }
+  .sub {font-size:16px;font-weight:600}
+  .wire {fill:none;stroke:currentColor;stroke-width:3;stroke-linejoin:round}
+  .bit0 {color:#596677}
+  .bit1 {color:#045fc4}
+  .bit1 .wire {stroke-width:4.5}
+ </style>
+ <rect width="400" height="346" rx="16" fill="#fafbfd"/>
+ <g color="#192e44">
+  <text x="200" y="29">NOR 게이트 두 개의 연결</text>
+  <text x="200" y="332" class="sub">파란 선은 1 · 회색 선은 0 · ● 표시가 연결점</text>
+ </g>
+ <g class="bit${r}" fill="currentColor">
+  <text x="42" y="54" class="sub">끄기</text>
+  <text x="42" y="79">R = ${r}</text>
+  <path class="wire" d="M78 72H144"/><path d="M114 65l13 7-13 7Z"/>
+ </g>
+ <g class="bit${s}" fill="currentColor">
+  <text x="42" y="307" class="sub">켜기</text>
+  <text x="42" y="287">S = ${s}</text>
+  <path class="wire" d="M78 280H144"/><path d="M114 273l13 7-13 7Z"/>
+ </g>
+ <g class="bit${q}" fill="currentColor">
+  <text x="353" y="74" class="sub">전등</text>
+  <text x="353" y="99">Q = ${q}</text>
+  <path class="wire" d="M242 92H310 M280 92V131L87 221V240H144"/>
+  <circle cx="280" cy="92" r="5.5"/><path d="M114 233l13 7-13 7Z M298 85l13 7-13 7Z"/>
+  <text x="42" y="247">Q = ${q}</text>
+ </g>
+ <g class="bit${inv}" fill="currentColor">
+  <text x="353" y="242" class="sub">반대 출력</text>
+  <text x="353" y="267">Q′ = ${inv}</text>
+  <path d="M280 221L87 131" fill="none" stroke="#fafbfd" stroke-width="12"/>
+  <path class="wire" d="M242 260H310 M280 260V221L87 131V112H144"/>
+  <circle cx="280" cy="260" r="5.5"/><path d="M114 105l13 7-13 7Z M298 253l13 7-13 7Z"/>
+  <text x="42" y="119">Q′ = ${inv}</text>
+ </g>
+ <g stroke="#192e44" stroke-width="3" fill="#e6edf6">
+  <path d="M129 56Q159 92 129 128Q200 131 228 92Q200 53 129 56Z"/>
+  <path d="M129 224Q159 260 129 296Q200 299 228 260Q200 221 129 224Z"/>
+  <circle cx="235" cy="92" r="7" fill="white"/><circle cx="235" cy="260" r="7" fill="white"/>
+ </g>
+ <g color="#192e44"><text x="181" y="99">NOR</text><text x="181" y="267">NOR</text></g>
+</svg>`);
+}
 function latchExample(card,items,point){
  const lab=elem('div',undefined,'rs-lab'),controls=elem('div',undefined,'rs-controls');
  const panel=elem('div',undefined,'rs-panel'),inputs=elem('span'),lamp=elem('output'),status=elem('span');
@@ -5895,6 +5947,8 @@ function latchExample(card,items,point){
   const [label,s,r,out]=item.split('~'),tr=elem('tr'),th=elem('th',label);th.scope='row';
   tr.append(th,elem('td',s),elem('td',r),elem('td',out));body.append(tr);return tr;
  });
+ const circuit=elem('img',undefined,'rs-circuit'),path=elem('p',undefined,'rs-path');
+ circuit.width=400;circuit.height=346;
  // 꺼 둔 전등에서 시작한다. 손을 떼면 두 입력만 0이 되고 Q는 그대로다.
  let q=0;
  function show(s,r,initial=false){
@@ -5903,6 +5957,9 @@ function latchExample(card,items,point){
   inputs.textContent='S = '+s+'　R = '+r;
   lamp.dataset.on=String(!!q);
   status.textContent='Q = '+q+(q?' 켜짐':' 꺼짐');
+  circuit.src=latchDiagram(s,r,q);
+  circuit.alt='위 NOR는 R = '+r+'과 아래 출력 Q′ = '+(1-q)+'을 받아 Q = '+q+'을 내요. 아래 NOR는 S = '+s+'과 위 출력 Q = '+q+'을 받아 Q′ = '+(1-q)+'을 내요.';
+  path.textContent=q?'위쪽 출력 Q = 1이 아래로 돌아가요. 아래 NOR는 1을 받았으니 Q′ = 0을 내요.':'아래쪽 출력 Q′ = 1이 위로 돌아가요. 위 NOR는 1을 받았으니 Q = 0을 내요.';
   const index=s?0:r?2:q?1:3;
   rows.forEach((row,i)=>row.setAttribute('aria-current',String(i===index)));
   note.textContent=initial?'지금은 꺼 둔 상태예요. S 켜기를 누른 다음 손 떼기를 눌러 보세요.':
@@ -5914,7 +5971,9 @@ function latchExample(card,items,point){
  }
  show(0,0,true);
  lab.append(basicsLines('**S(Set)**는 켜기, **R(Reset)**은 끄기 버튼이에요. 누른 버튼은 1, 놓은 버튼은 0이에요. **Q**는 전등의 현재 상태예요.'),
-  controls,panel,note,table,basicsLines(point),
+  controls,panel,note,circuit,path,
+  basicsLines('**●에서 선이 갈라져** 상대편 게이트로 돌아가요. 가운데 X에서는 두 선이 연결되지 않아요.'),
+  table,basicsLines(point),
   elem('strong','왜 기억할 수 있을까요?'),
   basicsLines('NOR 게이트는 두 입력이 모두 0일 때만 1을 내요. 이 게이트 두 개가 서로의 출력을 입력으로 받아요. 이 **되먹임(Feedback)** 덕분에 손을 떼도 값이 남아요.'),
   elem('strong','두 버튼을 동시에 누르면?'),

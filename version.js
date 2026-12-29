@@ -1,1 +1,1 @@
-globalThis.APP_BUILD='chagog-v528-rs-latch';
+globalThis.APP_BUILD='chagog-v529-nor-diagram';
