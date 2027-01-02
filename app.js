@@ -2118,7 +2118,7 @@ const PART_STARTS={
   "cq03-6": ["아래 진리표와 똑같은 출력을 내는 가장 간단한 식 F를 찾아보세요.","A와 B는 입력이고, 출력 F는 문제에서 이미 준 값이에요. 이 값을 카르노 맵에 옮기면 결과에 영향을 주지 않는 변수가 보여요.","이웃한 1을 묶고, 묶음 안에서 값이 바뀌는 변수는 빼요."],
   "cq03-7": ["카르노 맵에서 1인 두 칸을 묶었더니 A만 1로 같고 B는 바뀐다.","바뀌는 B를 지워 A만 쓴다. 같은 값이 0이면 A′를 남긴다. 여러 묶음에서 얻은 항은 OR로 합친다.","묶어 보니 변덕쟁이는 탈락, 한결같은 자리만 남아."],
   "cq03-8": ["켜기 버튼에서 손을 뗐는데 왜 불이 계속 켜져 있을까요?","걸쇠를 걸고 손을 떼도 문은 잠겨 있죠. 래치(Latch)도 다음 명령이 올 때까지 상태를 기억해요. 켜짐(1)과 꺼짐(0) 중 하나를 기억하니 1비트예요.","NOR형 R-S 래치는 S로 켜고 R로 꺼요. 둘 다 0이면 유지, 둘 다 1이면 금지예요."],
-  "cq03-9": ["현재 값이 1일 때 다음 클록에서 뒤집으려면 어떤 입력을 줄까?","T=1 또는 J=K=1이면 반전해 0이 된다. D형은 현재 값과 관계없이 D를 그대로 저장한다.","T 하나, JK 둘이면 뒤집어! D는 그대로."],
+  "cq03-9": ["현재 값이 1일 때 다음 클록에서 뒤집으려면 어떤 입력을 줄까?","T=1 또는 J=K=1이면 반전해 0이 된다. D형은 현재 값과 관계없이 D를 그대로 저장한다. JK는 00 유지, 01은 0, 10은 1, 11은 반전이다.","T 하나, JK 둘이면 뒤집어! D는 그대로."],
   "cq03-10": ["같은 입력을 다시 줘도 어제까지의 횟수에 따라 표시가 달라지는 계수기가 있다.","지금 입력만 쓰면 조합회로, 저장한 이전 상태도 쓰면 순차회로다. 가산기는 전자, 카운터는 후자다.","지금만 보면 조합, 과거도 보면 순차."],
   "cq03-11": ["1+1에 아래 자리에서 올라온 1까지 합치면 이진수 11이다.","전가산기는 입력 셋으로 합 1과 올림 1을 낸다. 반가산기는 들어오는 올림이 없다. 여러 자리는 올림선을 잇는다.","반은 둘이 더해, 전부는 올림도 데려와."],
   "cq03-12": ["가산기 하나로 뺄셈도 하려면 빼는 수를 음수로 바꾸면 된다.","B의 비트를 뒤집고 첫 올림에 1을 넣어 A+B′+1을 계산한다. 부호 자리로 들어간 올림과 나온 올림이 다르면 부호 오버플로다.","빼고 싶으면 뒤집어 하나 더, 들어온 올림과 나간 올림 비교!"],
@@ -5993,6 +5993,33 @@ function latchExample(card,items,point){
   basicsLines('**상승 에지 플립플롭**은 사진을 찍듯 클록(Clock)이 0에서 1로 바뀌는 순간의 값만 저장해요. 다음 상승 에지까지 0을 유지해요.'));
  lab.append(timing);card.append(lab);
 }
+function jkFlipFlopExample(){
+ const explanation=elem('div',undefined,'jk-explanation');
+ explanation.append(elem('strong','기호부터 읽기'),
+  basicsLines('**Q**는 지금 저장된 값(출력)이에요. 전등이면 1은 켜짐, 0은 꺼짐이에요.'),
+  basicsLines('**Q′**는 Q의 반대 값이에요. Q가 1이면 0, 0이면 1이에요.'),
+  basicsLines('**클록 펄스**는 “지금 바꿔라” 하고 알리는 신호예요.'),
+  basicsLines('**J**는 켜는(1로 만드는) 입력, **K**는 끄는(0으로 만드는) 입력이에요. RS의 S 자리와 R 자리에 해당해요.'),
+  elem('p','J와 K는 입력 이름이며 공식 약자가 아니에요. 외울 때만 J는 Jump(1로 점프), K는 Kill(0으로 끄기)로 떠올려요. Jump와 Kill은 실제 약자가 아니에요.'),
+  elem('strong','다음 값 네 가지'));
+ const table=elem('table',undefined,'jk-truth'),head=elem('thead'),header=elem('tr'),body=elem('tbody');
+ table.setAttribute('aria-label','JK 플립플롭의 다음 값 네 가지');
+ for(const label of ['J','K','하는 일','다음 값']){
+  const th=elem('th',label);th.scope='col';header.append(th);
+ }
+ head.append(header);table.append(head,body);
+ for(const values of [['0','0','아무도 일하지 않음','그대로 Q'],['0','1','K가 끔','0'],['1','0','J가 켬','1'],['1','1','뒤집음','반대 값 Q′']]){
+  const row=elem('tr');for(const value of values)row.append(elem('td',value));body.append(row);
+ }
+ explanation.append(table,elem('strong','둘 다 1이면 왜 뒤집힐까요?'),
+  elem('p','둘 다 1이어도 회로에서 J는 꺼져 있을 때(Q = 0)만, K는 켜져 있을 때(Q = 1)만 일해요.'),
+  elem('p','① 꺼져 있으면 J만 일해서 켜져요. ② 켜져 있으면 K만 일해서 꺼져요. 어느 쪽이든 지금과 반대예요.'),
+  elem('p','RS에서 금지였던 11을 JK는 뒤집기로 써요.'),
+  elem('strong','답에 왜 Q와 Q′를 쓸까요?'),
+  elem('p','00과 11은 지금 값에 따라 결과가 달라져서 0이나 1 하나로 못 적어요. 그대로면 Q, 반대면 Q′라고 적어요.'),
+  elem('p','확인: Q = 0이고 J = K = 1이면 다음 값은 1이에요.'));
+ return explanation;
+}
 function computerExample(id,showNames=false){
  const [title,...items]=COMPUTER_EXAMPLES[id],point=items.pop();
  const card=elem('details',undefined,'cg-example');
@@ -6034,6 +6061,7 @@ function computerExample(id,showNames=false){
   card.append(grid);
  }
  card.append(elem('p',point,'cg-point'));
+ if(id==='cq03-9')card.append(jkFlipFlopExample());
  if(id==='cq03-1')card.append(gateSymbols());
  if(id==='cq03-2')card.append(threeStateLab(),nandLab());
  if(id==='cq02-15')card.append(binaryProductLab());

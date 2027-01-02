@@ -738,6 +738,23 @@ run("openScope({subject:'한국사',round:'lecture-02'})");
  reset.onclick();assert.equal(state(),'Q = 0 꺼짐');assert.equal(circuit.src,run("latchDiagram(0,1,0)"));
  release.onclick();assert.equal(state(),'Q = 0 꺼짐');assert.equal(circuit.src,run("latchDiagram(0,0,0)"));
 }
+// JK의 네 경우와 입력 이름, 현재 상태에 따른 반전 이유를 설명한다.
+{
+ const example=run("computerExample('cq03-9')"),tables=example.all.filter(n=>n.tag==='table');
+ const text=example.all.map(n=>n.textContent).join('');
+ const rows=tables[1].all.filter(n=>n.tag==='tr').map(row=>row.children.map(n=>n.textContent));
+ assert.deepEqual(rows,[['J','K','하는 일','다음 값'],
+  ['0','0','아무도 일하지 않음','그대로 Q'],['0','1','K가 끔','0'],
+  ['1','0','J가 켬','1'],['1','1','뒤집음','반대 값 Q′']]);
+ assert.match(text,/공식 약자가 아니에요/);assert.match(text,/Jump와 Kill은 실제 약자가 아니에요/);
+ assert.match(text,/J는 꺼져 있을 때\(Q = 0\)만, K는 켜져 있을 때\(Q = 1\)만 일해요/);
+ assert.match(text,/꺼져 있으면 J만 일해서 켜져요/);assert.match(text,/켜져 있으면 K만 일해서 꺼져요/);
+ assert.match(text,/Q = 0이고 J = K = 1이면 다음 값은 1/);
+ assert.equal(example.all.some(n=>n.tag==='button'),false);
+ assert.deepEqual(tables[0].all.filter(n=>n.tag==='th').map(n=>n.textContent),['D=0','T=1','J=K=0']);
+ assert.match(run("PART_STARTS['cq03-9'][1]"),/00 유지, 01은 0, 10은 1, 11은 반전/);
+ assert.equal(run("PART_STARTS['cq03-9'][2]"),'T 하나, JK 둘이면 뒤집어! D는 그대로.');
+}
 // 산술 오른쪽 이동의 두 부호를 비교하고 논리, 순환과 구분한다.
 {
  const rows=run("computerExample('cq02-19')").all.filter(n=>n.tag==='tr');
