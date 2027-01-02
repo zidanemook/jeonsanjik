@@ -768,6 +768,8 @@ body:not([data-view="home"]) .sync-line { display:none; }
 .rs-timing summary { white-space:normal; }
 .jk-explanation > strong { display:block; margin-top:16px; }
 .jk-truth tr > :nth-child(-n+2) { width:12%; padding-inline:2px; }
+.cg-explain { width:100%; word-break:keep-all; overflow-wrap:anywhere; }
+.cg-explain :is(th,td) { padding:4px 2px; }
 .kmap-pair { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr)); gap:12px; margin-top:12px; }
 .kmap-lab .kmap-pair table { margin:0; }
 .kmap-lab :is(th,td) { padding:4px 2px; font-variant-numeric:tabular-nums; }

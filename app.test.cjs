@@ -755,6 +755,79 @@ run("openScope({subject:'한국사',round:'lecture-02'})");
  assert.match(run("PART_STARTS['cq03-9'][1]"),/00 유지, 01은 0, 10은 1, 11은 반전/);
  assert.equal(run("PART_STARTS['cq03-9'][2]"),'T 하나, JK 둘이면 뒤집어! D는 그대로.');
 }
+// 컴퓨터일반의 쉬운 설명은 자료 순서대로 그리고, 표의 수치도 직접 검산한다.
+{
+ const expected={
+  'cq04-3':[['덧셈 네 가지의 C와 V',4,5]],
+  'cq04-10':[['주소 수에 따른 프로그램',4,3]],
+  'cq04-18':[['수평형과 수직형 비교',5,3]],
+  'cq05-6':[['플린 분류 네 가지',4,4]],
+  'cq06-14':[['캐시 사상 세 가지',3,3],['사상 방식별 주소 비트',3,4]]
+ };
+ const hasClass=(n,c)=>String(n.className||'').split(' ').includes(c);
+ const text=n=>n.textContent+n.children.map(text).join('');
+ const tablesById={};
+ for(const [id,specs]of Object.entries(expected)){
+  const example=run('computerExample('+JSON.stringify(id)+')');
+  const explanations=example.all.filter(n=>hasClass(n,'jk-explanation'));
+  assert.equal(explanations.length,1,id+' 설명 하나');
+  const explanation=explanations[0];
+  assert.equal(explanation.tag,'div');
+  assert.equal(example.children.at(-1),explanation,id+' 예시 끝의 설명');
+  const tables=explanation.all.filter(n=>n.tag==='table');tablesById[id]=tables;
+  assert.equal(tables.length,specs.length,id+' 표 수');
+  assert.equal(explanation.all.some(n=>n.tag==='caption'),false,id+' 표 이름은 aria-label');
+  const blocks=run('COMPUTER_EXPLAINS['+JSON.stringify(id)+']');
+  assert.equal(explanation.children.length,blocks.length,id+' 덩어리 수');
+  blocks.forEach((block,i)=>{
+   const node=explanation.children[i];
+   if(typeof block==='string'){
+    const heading=block.startsWith('# ');
+    assert.equal(node.tag,heading?'strong':'p');
+    assert.equal(text(node),heading?block.slice(2):block.replace(/\*\*/g,''),id+' 문구와 순서');
+    if(!heading)assert.equal(node.all.filter(n=>n.tag==='b').length,(block.match(/\*\*(.+?)\*\*/g)||[]).length,id+' 굵게 표시');
+   }else{
+    assert.equal(node.tag,'table');
+    assert.deepEqual(node.all.filter(n=>n.tag==='tr').map(row=>row.children.map(text)),
+     Array.from([block.head,...block.rows],row=>Array.from(row)),id+' 표 문구와 순서');
+   }
+  });
+  tables.forEach((table,i)=>{
+   const [label,count,columns]=specs[i];
+   assert.ok(hasClass(table,'cg-explain'));
+   assert.equal(table.getAttribute('aria-label'),label);
+   assert.deepEqual(table.children.map(n=>n.tag),['thead','tbody']);
+   const [head,body]=table.children;
+   assert.equal(head.children.length,1);
+   assert.equal(body.children.length,count,label+' 본문 행 수');
+   for(const cell of head.children[0].children){assert.equal(cell.tag,'th');assert.equal(cell.scope,'col');}
+   for(const row of [head.children[0],...body.children])assert.equal(row.children.length,columns,label+' 열 수');
+   for(const row of body.children){
+    assert.equal(row.children[0].tag,'th');assert.equal(row.children[0].scope,'row');
+    for(const cell of row.children.slice(1))assert.equal(cell.tag,'td');
+   }
+  });
+  assert.doesNotMatch(text(explanation),/[\u00b7\u2027\u30fb\u318d\u2194\u21d4]|\uad50\uc7ac|\uce74\ub4dc|\ubb38\ud56d/);
+ }
+ const signed=n=>n<8?n:n-16;
+ for(const row of tablesById['cq04-3'][0].children[1].children){
+  const [calculation,result,carry,overflow]=row.children.map(text);
+  const [a,b]=calculation.split(' + ').map(bits=>parseInt(bits,2)),sum=a+b;
+  const signedSum=signed(a)+signed(b);
+  assert.equal(result,(sum&15).toString(2).padStart(4,'0'),calculation+' 남는 네 비트');
+  assert.equal(Number(carry),Number(sum>15),calculation+' C');
+  assert.equal(Number(overflow),Number(signedSum< -8||signedSum>7),calculation+' V');
+ }
+ for(const row of tablesById['cq06-14'][1].children[1].children){
+  const [name,...bits]=row.children.map(text);
+  const total=bits.reduce((sum,part)=>sum+Number(part.match(/\d+/)?.[0]||0),0);
+  assert.equal(total,16,name+' 주소 비트 합');
+ }
+ assert.equal(run("computerExample('cq04-1')").all.some(n=>hasClass(n,'jk-explanation')),false,'다른 예시에는 설명이 없다');
+ assert.equal(run("PART_STARTS['cq05-6'][1]"),'플린 분류는 명령과 데이터가 각각 하나인지 여럿인지로 나눈다. 둘 다 하나면 SISD, 데이터만 여럿이면 SIMD, 명령만 여럿이면 MISD, 둘 다 여럿이면 MIMD다.');
+ assert.ok(run("PART_STARTS['cq06-14'][1]").endsWith(' 집합 연관은 정해진 세트 안에서 아무 칸이나 쓴다.'));
+ assert.deepEqual(Array.from(run("COMPUTER_EXAMPLES['cq04-18'].slice(1,3).map(s=>s.split('~')[0])")),['수평형(직접 표시)','수직형(번호 표시)']);
+}
 // 산술 오른쪽 이동의 두 부호를 비교하고 논리, 순환과 구분한다.
 {
  const rows=run("computerExample('cq02-19')").all.filter(n=>n.tag==='tr');
