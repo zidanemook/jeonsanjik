@@ -227,7 +227,13 @@ assert.ok(answered>=36,'범위마다 실제로 풀었다(다 푼 범위는 끝 �
 // 기초 개념 보기, 외울 것 목록 하나: 받은 뒤 두 방식이 같다.
 {const partsToSee=['h11-1','enf-1','ko2-1','cg04','s01'].filter(p=>F.run('!!PARTS.part('+J(p)+')'));assert.ok(partsToSee.length>=3,'볼 파트: '+partsToSee);
  for(const p of partsToSee){for(const inst of [F,L]){inst.run('go("parts",PARTS.unitOf('+J(p)+').subject);openBasics('+J(p)+')');await inst.settle();}assert.ok(F.text('#basicsBody').length>200,p);same(L.text('#basicsBody'),F.text('#basicsBody'),'기초 개념 보기: '+p);}
- for(const m of memo.sets.filter((s,i)=>i%6===0)){for(const inst of [F,L]){inst.run('memorizeShown=new Set();go("memorize",'+J(m.id)+')');await inst.settle();}assert.ok(F.text('#memorizeBody').length>100,m.id);same(L.text('#memorizeBody'),F.text('#memorizeBody'),'외울 것: '+m.id);same(L.text('#memorizeTitle'),F.text('#memorizeTitle'),'외울 것 제목');}}
+ for(const m of memo.sets.filter((s,i)=>i%6===0)){
+  for(const inst of [F,L]){inst.run('memorizeShown=new Set();go("memorize",'+J(m.id)+')');await inst.settle();}
+  if(m.id.startsWith('english-writing-')){for(const inst of [F,L]){
+   assert.equal(inst.run('view'),'memorize',m.id);
+   assert.equal(inst.run('viewSubject'),'과목:'+m.subject,m.id);
+   assert.equal(inst.text('#memorizeTitle'),m.subject+' 외울 것',m.id);
+  }}else assert.ok(F.text('#memorizeBody').length>100,m.id);same(L.text('#memorizeBody'),F.text('#memorizeBody'),'외울 것: '+m.id);same(L.text('#memorizeTitle'),F.text('#memorizeTitle'),'외울 것 제목');}}
 tick('풀이 대조');
 // ---------------------------------------------------------------- 2-2) 모든 조각을 붙이면 전역이 전체 방식과 같다, 문제마다 need가 충분하다
 {const A=boot({lazy:true,saved:SAVED});

@@ -1,1 +1,1 @@
-globalThis.APP_BUILD='chagog-v529-nor-diagram';
+globalThis.APP_BUILD='chagog-v530-english-part-review';

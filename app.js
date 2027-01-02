@@ -374,11 +374,11 @@ function saveDraft(){if(!storageOK)return;persist();}
 let paperCursor=null;
 // 안 푼 문제만(방금 답한 문제의 해설 화면이면 그 문제는 남긴다).
 function unsolvedList(list){const {seen}=historyStats(),fb=data.quizFeedback?.cardId;return list.filter(c=>!seen.has(c.id)||c.id===fb);}
-// 영어 Day만 완주 후 다시 풀 수 있다. 한 바퀴 안에서 같은 문제를 여러 번 풀어도 다음 회독으로 넘기지 않는다.
+// 영어 Day와 영어 파트만 완주 후 다시 풀 수 있다. 한 바퀴 안에서 같은 문제를 여러 번 풀어도 다음 회독으로 넘기지 않는다.
 // 첫 답 전의 시작 선택만 임시로 기억한다. 그 뒤에는 동기화된 풀이 기록으로 이어 간다.
 let dayStart=null;
 function dayPass(scope,list,skipReview){
- if(scope.subject!=='영어'||scope.round||!/^Day (?:[1-9]|1[0-5])$/.test(scope.topic)||!list.length)return null;
+ if(scope.subject!=='영어'||!((!scope.round&&/^Day (?:[1-9]|1[0-5])$/.test(scope.topic))||(!scope.topic&&String(scope.round||'').startsWith('part-')))||!list.length)return null;
  const {seen:all}=historyStats();
  if(list.some(c=>!all.has(c.id)))return null;
  const ids=new Set(list.map(c=>c.id)),seen=new Set();
@@ -390,7 +390,7 @@ function dayPass(scope,list,skipReview){
 }
 function pickList(scope,list=catalogOrder(data.cards.filter(c=>isPlayable(c)&&inScope(c,scope))),pass=dayPass(scope,list,data.quizFeedback?.reviewId)){
  if(!pass)return unsolvedList(list);
- if(!pass.seen.size&&!data.quizFeedback&&!(dayStart?.topic===scope.topic&&dayStart.done===pass.done))return [];
+ if(!pass.seen.size&&!data.quizFeedback&&!(sameScope(dayStart?.scope,scope)&&dayStart.done===pass.done))return [];
  return list.filter(c=>!pass.seen.has(c.id)||c.id===data.quizFeedback?.cardId);
 }
 function paperIndex(scope,list){if(!paperCursor||!sameScope(paperCursor.scope,scope))paperCursor={scope:{subject:scope.subject||'',topic:scope.topic||'',round:scope.round||''},index:0};
@@ -1053,7 +1053,7 @@ function renderRange(){
  const option=(g,title,sc,extra)=>{const inside=cards.filter(c=>inScope(c,sc)),p=firstPass(new Set(inside.map(c=>c.id)));if(!inside.length&&!extra)return;
   const total=questionCount(inside),first='첫 시도 '+p.answered+'/'+total+(p.answered?', 정답 '+p.correct:'');
   const {seen}=historyStats(),left=questionCount(inside.filter(c=>!seen.has(c.id))),detail='안 푼 핵심 문제 '+left+'/'+total+', '+first;
-  const pass=dayPass(sc,inside),progress=pass?(pass.seen.size?(pass.done+1)+'회독 중 '+pass.seen.size+'/'+total:pass.done+'회독 완료 · 다시 풀기')+', '+first:detail;
+  const pass=dayPass(sc,inside),progress=pass?(pass.seen.size?(pass.done+1)+'회독 중 '+pass.seen.size+'/'+total:pass.done+'회독 완료, 다시 풀기')+', '+first:detail;
   g.append(menuItem(title,progress+(extra?', '+extra:''),()=>openScope(sc)));};
  // 공무원 기출은 과목마다 회차가 40개 가까이 된다. 한 줄로 늘어놓으면 휴대폰에서 원하는 회차를 찾기 어려워
  // 연도별로 접는다(range-fold 안에 range-fold). 최신 연도가 맨 위이고, 지금 풀던 회차가 든 연도(없으면 최신 연도)만 펼쳐 둔다.
@@ -1129,13 +1129,14 @@ function renderQuiz(){
  if(sequential&&card&&scope.subject)quizSeat(scope,card.id);
  $('#retryStatus').textContent='';
  const place=card?chosen.findIndex(c=>c.id===card.id)+1:chosen.length;
- $('#orderStatus').textContent=pass&&sequential?(pass.done+1)+'회독 · '+(pass.seen.size+1)+'/'+paperAll.length:sequential?place+'/'+chosen.length+' (안 푼 문제만, '+(paperRoundScope(scope)?'원문 순서)':'번호 순서)'):'';$('#orderStatus').hidden=!sequential;
+ $('#orderStatus').textContent=pass&&sequential?(pass.done+1)+'회독, '+(pass.seen.size+1)+'/'+paperAll.length:sequential?place+'/'+chosen.length+' (안 푼 문제만, '+(paperRoundScope(scope)?'원문 순서)':'번호 순서)'):'';$('#orderStatus').hidden=!sequential;
  const root=$('#card');root.replaceChildren();root.classList.toggle('paper-card',!!Hanneung.get(card?.id)&&!feedback);root.classList.toggle('gichul-card',!!Gichul.get(card?.id));root.classList.toggle('feedback-card',!!feedback);
  if(!card){
   if(paperAll.length&&!chosen.length){
    if(pass){
-    root.append(elem('h2','이 범위 문제를 모두 풀었어요'),elem('p',scope.topic+' '+pass.done+'회독 완료. 다시 풀어도 첫 시도 점수와 풀이 기록은 그대로 남아요.'));
-    root.append(btn(scope.topic+' 다시 풀기',()=>{dayStart={topic:scope.topic,done:pass.done};paperCursor=null;render();window.scrollTo(0,0);},'primary'));
+    const name=scope.topic||scopeLabel(scope);
+    root.append(elem('h2','이 범위 문제를 모두 풀었어요'),elem('p',name+' '+pass.done+'회독 완료. 다시 풀어도 첫 시도 점수와 풀이 기록은 그대로 남아요.'));
+    root.append(btn(scope.topic?scope.topic+' 다시 풀기':'이 파트 다시 풀기',()=>{dayStart={scope:{subject:scope.subject,topic:scope.topic||'',round:scope.round||''},done:pass.done};paperCursor=null;render();window.scrollTo(0,0);},'primary'));
    }else root.append(elem('h2',paperRoundScope(scope)?'이 회차를 모두 풀었어요':'이 범위 문제를 모두 풀었어요'),elem('p',scopeLabel(scope)+' '+paperAll.length+'문제를 한 번씩 모두 풀었어요. 푼 문제는 다시 나오지 않아요.'));
    {const nb=conceptNextBtn(scope,paperAll);if(nb){keyAct.enter=nb.onclick;root.append(nb);}}
    if(scope.subject)root.append(btn('다른 범위 고르기',()=>go('range',scope.subject)));
@@ -1169,7 +1170,7 @@ function renderQuiz(){
  const title=card.subject+' '+(lesson?.title||(paperRow?Gichul.title(paperRow):quiz.image?Hanneung.title(Hanneung.get(card.id))+(studyTopic(card.id)?', '+StudyTopics.title(studyTopic(card.id)):''):summary?StudyTopics.title(studyTopic(card.id))+' 복습 '+summary.number+'번, 자체 제작':'개념 복습'))+' ('+format+')';
  // Keep the full title for question notes; hide grammar hints only before answering en-day questions.
  const label=elem('small',!feedback&&card.id.startsWith('en-day')?card.subject+' ('+format+')':title);
- if(feedback){renderFeedback(root,card,quiz,lesson,label,conceptNextBtn(scope,chosen));const past=pastRecordLine(card.id,feedbackReviewId(data.quizFeedback));if(past&&label.isConnected)label.after(past);}
+ if(feedback){renderFeedback(root,card,quiz,lesson,label,!pass||chosen.length===1?conceptNextBtn(scope,chosen):null);const past=pastRecordLine(card.id,feedbackReviewId(data.quizFeedback));if(past&&label.isConnected)label.after(past);}
  else{
   timerShow('q:'+card.id,60);
   root.append(label);{const past=pastRecordLine(card.id);root.append(past||elem('p','처음 푸는 문제','past-record past-new'));}root.append(...questionNodes(quiz.question));
@@ -5897,7 +5898,7 @@ function latchDiagram(s,r,q){
  <rect width="400" height="346" rx="16" fill="#fafbfd"/>
  <g color="#192e44">
   <text x="200" y="29">NOR 게이트 두 개의 연결</text>
-  <text x="200" y="332" class="sub">파란 선은 1 · 회색 선은 0 · ● 표시가 연결점</text>
+  <text x="200" y="332" class="sub">파란 선은 1, 회색 선은 0, ● 표시가 연결점</text>
  </g>
  <g class="bit${r}" fill="currentColor">
   <text x="42" y="54" class="sub">끄기</text>

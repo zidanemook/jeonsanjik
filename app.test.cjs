@@ -91,7 +91,7 @@ assert.ok(!nodes.get('#retryStatus')._text.includes('같은 개념의 문제'),'
  const enTotal=run('questionCount('+en+')'),enLine='안 푼 핵심 문제 '+(enTotal-20)+'/'+enTotal;
  run("go('home')");assert.equal(menuDetail('#subjectList','영어'),enLine,'첫 화면 과목 줄');
  run("go('subject','영어')");assert.equal(nodes.get('#subjectSummary')._text,enLine+', 오늘 푼 문제 20개','과목 화면 요약(오늘 푼 문제는 서로 다른 문제 수)');
- run("go('range','영어')");assert.equal(menuDetail('#rangeList','Day 1 문장의 구조와 동사 유형'),'1회독 완료 · 다시 풀기, 첫 시도 20/20, 정답 20','범위 줄(v502 핵심 20문제만)');
+ run("go('range','영어')");assert.equal(menuDetail('#rangeList','Day 1 문장의 구조와 동사 유형'),'1회독 완료, 다시 풀기, 첫 시도 20/20, 정답 20','범위 줄(v502 핵심 20문제만)');
  // 영어 범위 화면의 '학습 진도'는 Day 순서대로 나온다: Day 1 바로 다음이 Day 2이고, Day 2는 아직 풀지 않은 60문제다.
  {const rows=nodes.get('#rangeList').all.filter(n=>n.tag==='button').map(n=>n.children[0]?._text),d1=rows.indexOf('Day 1 문장의 구조와 동사 유형'),d2=rows.indexOf('Day 2 동사의 형태, 명사, 일치');
   assert.ok(d1>=0&&d2===d1+1,'학습 진도는 Day 1 다음에 Day 2: '+rows.slice(0,4).join(' / '));
@@ -146,17 +146,74 @@ assert.ok(!nodes.get('#retryStatus')._text.includes('같은 개념의 문제'),'
  const before=run('JSON.stringify(data.history)');
  nodes.get('#card').all.find(n=>n.tag==='button'&&n._text==='Day 1 다시 풀기').onclick();
  assert.equal(run('data.activePractice.cardId'),day1Order[0]);
- assert.equal(nodes.get('#orderStatus')._text,'2회독 · 1/20');
+ assert.equal(nodes.get('#orderStatus')._text,'2회독, 1/20');
  answerCurrent(true);
  run("dayStart=null;openScope({subject:'영어',topic:'Day 1'})");
  assert.equal(run('data.activePractice.cardId'),day1Order[1]);
  assert.equal(run('JSON.stringify(data.history.slice(0,-1))'),before);
- assert.equal(nodes.get('#orderStatus')._text,'2회독 · 2/20');
+ assert.equal(nodes.get('#orderStatus')._text,'2회독, 2/20');
  run("go('subject','영어')");
  assert.match(nodes.get('#memorizeHint')._text,/^1개 목록/);
  run("go('memorize','english-writing-day1')");
  assert.equal(run("viewSubject"),'과목:영어');
  assert.ok(!nodes.get('#memorizeBody').all.some(n=>n._text?.includes('영작 연습')));
+}
+// 영어 파트도 완주 후 다시 풀고, 이번 회독의 마지막 답 뒤에만 다음 개념으로 간다.
+{
+ ctx.partReviewSaved=run('structuredClone({data,dayStart,paperCursor,view,viewSubject,conceptSolve})');
+ try{
+  const scope={subject:'영어',topic:'',round:'part-en1-3'},open=()=>run('openScope('+JSON.stringify(scope)+')');
+  const button=text=>nodes.get('#card').all.find(n=>n.tag==='button'&&n._text===text);
+  const conceptButtons=()=>nodes.get('#card').all.filter(n=>String(n.className||'').split(' ').includes('concept-after'));
+  const answer=()=>{const q=run('data.activePractice.exercise');run('answerPractice(data.activePractice.cardId,'+JSON.stringify(q.type==='choice'?q.correctIndex:q.answers[0])+')');};
+  open();
+  const ids=Array.from(run('catalogOrder(data.cards.filter(c=>isPlayable(c)&&inCurrent(c))).map(c=>c.id)'));
+  assert.ok(ids.length>1,'영어 준동사 파트에는 여러 문제가 있다');
+  for(let i=0;i<ids.length&&run('!!data.activePractice');i++)answerCurrent(false);
+  assert.ok(!run('data.activePractice'),'영어 파트의 첫 회독을 마쳤다');
+  assert.ok(button('이 파트 다시 풀기'),'다 푼 영어 파트에 다시 풀기 단추가 있다');
+  assert.ok(screen().includes(run('scopeLabel(scopeOf())')+' 1회독 완료.'),'완료 안내는 파트 이름을 쓴다');
+  const before=run('JSON.stringify(data.history)'),beforeCount=run('data.history.length'),first=run('JSON.stringify(firstPass(new Set('+JSON.stringify(ids)+')))');
+  run("conceptOpen(conceptItem('en1-3'))");
+  nodes.get('#basicsBody').all.find(n=>String(n.className||'').split(' ').includes('basics-solve')).onclick();
+  assert.ok(button('이 파트 다시 풀기'),'기초 개념에서 연 완료 파트에도 다시 풀기가 있다');
+  button('이 파트 다시 풀기').onclick();
+  assert.equal(run('data.activePractice.cardId'),ids[0],'다시 풀기는 그 파트 첫 문제부터');
+  assert.equal(nodes.get('#orderStatus')._text,'2회독, 1/'+ids.length);
+  run("openScope({subject:'영어',topic:'',round:'part-en1-2'})");
+  assert.ok(!run('data.activePractice'),'다른 파트에 시작 선택이 섞이지 않는다');
+  open();
+  assert.equal(run('data.activePractice.cardId'),ids[0],'원래 파트의 시작 선택은 유지된다');
+  answer();
+  assert.equal(conceptButtons().length,0,'2회독 첫 답 뒤에는 다음 개념으로가 없다');
+  run('keyAct.enter()');
+  assert.equal(run('view'),'quiz','첫 답 뒤 Enter는 풀이 화면에 남는다');
+  assert.equal(run('data.activePractice.cardId'),ids[1],'첫 답 뒤 Enter는 둘째 문제로');
+  run('dayStart=null');open();
+  assert.equal(run('data.activePractice.cardId'),ids[1],'파트를 다시 열면 풀이 기록으로 둘째 문제부터 이어진다');
+  assert.equal(nodes.get('#orderStatus')._text,'2회독, 2/'+ids.length);
+  for(let i=1;i<ids.length;i++){
+   assert.equal(run('data.activePractice.cardId'),ids[i],'이번 회독도 파트 순서대로');
+   answer();
+   assert.equal(conceptButtons().length,i===ids.length-1?1:0,'이번 회독의 마지막 답 뒤에만 다음 개념으로');
+   if(i<ids.length-1)next();
+  }
+  assert.equal(run('JSON.stringify(data.history.slice(0,'+beforeCount+'))'),before,'다시 풀어도 이전 풀이 기록은 바뀌지 않는다');
+  assert.equal(run('data.history.length'),beforeCount+ids.length,'이번 회독의 답만 기록에 더한다');
+  assert.equal(run('JSON.stringify(firstPass(new Set('+JSON.stringify(ids)+')))'),first,'첫 시도 점수도 그대로');
+  next();
+  assert.ok(!run('data.activePractice'),'2회독을 마치면 다음 회독을 자동으로 시작하지 않는다');
+  assert.ok(button('이 파트 다시 풀기'),'2회독 완료 뒤에도 다시 풀 수 있다');
+  const other=run("conceptItems('정보보호론').find(x=>x.part&&data.cards.filter(c=>isPlayable(c)&&inScope(c,{subject:'정보보호론',round:'part-'+x.id})).length>=2)");
+  assert.ok(other,'다른 과목의 파트도 확인한다');
+  run('openScope('+JSON.stringify({subject:'정보보호론',topic:'',round:'part-'+other.id})+')');
+  const otherTotal=run('data.cards.filter(c=>isPlayable(c)&&inCurrent(c)).length');
+  for(let i=0;i<otherTotal&&run('!!data.activePractice');i++)answerCurrent(false);
+  assert.ok(screen().includes('푼 문제는 다시 나오지 않아요'),'다른 과목의 완료 안내는 그대로');
+  assert.ok(!button('이 파트 다시 풀기'),'다른 과목의 다 푼 파트에는 다시 풀기가 없다');
+ }finally{
+  run('commit(partReviewSaved.data);dayStart=partReviewSaved.dayStart;paperCursor=partReviewSaved.paperCursor;conceptSolve=partReviewSaved.conceptSolve;syncMemorizeShown();go(partReviewSaved.view,partReviewSaved.viewSubject);delete globalThis.partReviewSaved;');
+ }
 }
 // 5) 기출 회차는 앱이 문제를 고르지 않는다 — 켜야 하는 모드가 아니라 회차의 기본 동작이다.
 //    복습 일정, 재시도 대기, 형제 간격 어느 것도 회차 안에서는 걸리지 않고,
