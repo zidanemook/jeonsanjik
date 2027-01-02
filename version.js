@@ -1,1 +1,1 @@
-globalThis.APP_BUILD='chagog-v532-first-screen-terms';
+globalThis.APP_BUILD='chagog-v533-first-screen-terms-2';

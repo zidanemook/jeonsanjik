@@ -762,8 +762,23 @@ run("openScope({subject:'한국사',round:'lecture-02'})");
   'cq04-10':[['주소 수에 따른 프로그램',4,3]],
   'cq04-18':[['수평형과 수직형 비교',5,3]],
   'cq05-6':[['플린 분류 네 가지',4,4]],
-  'cq06-14':[['캐시 사상 세 가지',3,3],['사상 방식별 주소 비트',3,4]]
+  'cq06-14':[['캐시 사상 세 가지',3,3],['사상 방식별 주소 비트',3,4]],
+  'cq09-7':[['스케줄링 기법의 선점과 기아',7,4]],
+  'cq09-14':[['P와 V 연산',2,2],['세마포어 값 따라가기',4,3]],
+  'cq11-10':[['촘스키 언어 계층',4,4]],
+  'cq14-4':[['오버로딩과 오버라이딩 비교',4,3],['선언 타입과 실제 객체',3,2]],
+  'cq16-19':[['AVL 회전 네 가지',4,3]],
+  'cq17-11':[['라우팅 프로토콜 비교',3,4]],
+  'cq18-5':[['왕복마다 커지는 혼잡 창',6,3],['혼잡 신호에 따른 대응',2,3]],
+  'cq18-10':[['CRC 나눗셈 과정',4,4]],
+  'cq18-12':[['검사 비트 구하기',3,4],['틀린 자리 찾기',3,4]],
+  'cq22-3':[['정규형마다 없애는 것',6,2]],
+  'cq22-9':[['충돌 직렬 가능성 판정',2,3]],
+  'cq23-10':[['응집도 일곱 가지',7,3]],
+  'cq23-14':[['순환 복잡도 계산',2,4],['커버리지 비교',3,2]]
  };
+ assert.equal(Object.keys(expected).length,18);
+ assert.deepEqual(Array.from(run('Object.keys(COMPUTER_EXPLAINS)')).sort(),Object.keys(expected).sort(),'18개 설명 모두 검사');
  const hasClass=(n,c)=>String(n.className||'').split(' ').includes(c);
  const text=n=>n.textContent+n.children.map(text).join('');
  const tablesById={};
@@ -778,6 +793,7 @@ run("openScope({subject:'한국사',round:'lecture-02'})");
   assert.equal(tables.length,specs.length,id+' 표 수');
   assert.equal(explanation.all.some(n=>n.tag==='caption'),false,id+' 표 이름은 aria-label');
   const blocks=run('COMPUTER_EXPLAINS['+JSON.stringify(id)+']');
+  assert.equal(tables.length,blocks.filter(block=>typeof block!=='string').length,id+' 자료와 같은 표 수');
   assert.equal(explanation.children.length,blocks.length,id+' 덩어리 수');
   blocks.forEach((block,i)=>{
    const node=explanation.children[i];
@@ -788,6 +804,8 @@ run("openScope({subject:'한국사',round:'lecture-02'})");
     if(!heading)assert.equal(node.all.filter(n=>n.tag==='b').length,(block.match(/\*\*(.+?)\*\*/g)||[]).length,id+' 굵게 표시');
    }else{
     assert.equal(node.tag,'table');
+    for(const row of [block.head,...block.rows])assert.equal(row.length,block.head.length,id+' 자료의 행마다 머리와 같은 칸 수');
+    for(const row of node.all.filter(n=>n.tag==='tr'))assert.equal(row.children.length,block.head.length,id+' 화면의 행마다 머리와 같은 칸 수');
     assert.deepEqual(node.all.filter(n=>n.tag==='tr').map(row=>row.children.map(text)),
      Array.from([block.head,...block.rows],row=>Array.from(row)),id+' 표 문구와 순서');
    }
@@ -823,9 +841,58 @@ run("openScope({subject:'한국사',round:'lecture-02'})");
   const total=bits.reduce((sum,part)=>sum+Number(part.match(/\d+/)?.[0]||0),0);
   assert.equal(total,16,name+' 주소 비트 합');
  }
+ const rowsOf=(id,index=0)=>tablesById[id][index].children[1].children.map(row=>row.children.map(text));
+ const bits=n=>n.toString(2).padStart(7,'0'),divisor=parseInt('1011',2);
+ let remainder=parseInt('1101000',2);
+ rowsOf('cq18-10').forEach(([step,current,aligned,result],i)=>{
+  const shift=Math.floor(Math.log2(remainder))-3,mask=divisor<<shift;
+  assert.ok(shift>=0,'CRC 나눌 자리가 남음');
+  assert.equal(Number(step),i+1);
+  assert.equal(current,bits(remainder),'CRC 이전 결과에서 이어짐');
+  assert.equal(aligned,bits(mask),'CRC 맨 왼쪽 1에 생성식 맞춤');
+  remainder^=mask;
+  assert.equal(result,bits(remainder),'CRC XOR 결과');
+ });
+ assert.equal(remainder,1,'CRC 나머지 001');
+ const crc=value=>{while(value>=8)value^=divisor<<(Math.floor(Math.log2(value))-3);return value;};
+ assert.equal(crc(parseInt('1101001',2)),0,'보낸 부호의 CRC 나머지 000');
+ const positions=[1,2,4],dataPositions=[3,5,6,7],dataBits='1011',encoded=Array(7).fill(0);
+ dataPositions.forEach((position,i)=>{encoded[position-1]=Number(dataBits[i]);});
+ const covered=p=>Array.from({length:7},(_,i)=>i+1).filter(position=>position&p);
+ const countOnes=(code,places)=>places.reduce((sum,position)=>sum+Number(code[position-1]),0);
+ const parityRows=rowsOf('cq18-12');
+ positions.forEach((p,i)=>{
+  const places=covered(p),ones=countOnes(encoded,places.filter(position=>position!==p));
+  encoded[p-1]=ones%2;
+  assert.deepEqual(parityRows[i],[p+'번',places.join(', '),ones+'개',String(encoded[p-1])],'해밍 검사 비트 직접 계산');
+ });
+ assert.equal(encoded.join(''),'0110011','자료 1011을 직접 부호화');
+ const received='0110001'.split('').map(Number),errorRows=rowsOf('cq18-12',1);
+ let syndrome=0;
+ positions.forEach((p,i)=>{
+  assert.equal(countOnes(encoded,covered(p))%2,0,'0110011 짝수 패리티');
+  const places=covered(p),ones=countOnes(received,places),wrong=ones%2===1;
+  assert.deepEqual(errorRows[i],[p+'번',places.map(position=>received[position-1]).join(', '),ones+'개',wrong?'틀림':'맞음'],'0110001 패리티 직접 계산');
+  if(wrong)syndrome+=p;
+ });
+ assert.equal(syndrome,6,'틀린 검사 자리의 합은 오류 자리');
+ received[syndrome-1]^=1;
+ assert.equal(received.join(''),encoded.join(''),'6번 비트를 고치면 0110011');
+ for(const [code,edges,nodes,calculation]of rowsOf('cq23-14')){
+  const [shownEdges,shownNodes,constant,result]=calculation.match(/\d+/g).map(Number);
+  assert.equal(shownEdges,Number(edges),code+' 간선');
+  assert.equal(shownNodes,Number(nodes),code+' 노드');
+  assert.equal(constant,2,code+' 상수');
+  assert.equal(result,Number(edges)-Number(nodes)+2,code+' 간선 − 노드 + 2');
+ }
  assert.equal(run("computerExample('cq04-1')").all.some(n=>hasClass(n,'jk-explanation')),false,'다른 예시에는 설명이 없다');
  assert.equal(run("PART_STARTS['cq05-6'][1]"),'플린 분류는 명령과 데이터가 각각 하나인지 여럿인지로 나눈다. 둘 다 하나면 SISD, 데이터만 여럿이면 SIMD, 명령만 여럿이면 MISD, 둘 다 여럿이면 MIMD다.');
  assert.ok(run("PART_STARTS['cq06-14'][1]").endsWith(' 집합 연관은 정해진 세트 안에서 아무 칸이나 쓴다.'));
+ assert.ok(run("PART_STARTS['cq09-7'][1]").endsWith(" FCFS, SJF, HRN은 비선점이고 RR, SRT는 선점이다."));
+ assert.ok(run("PART_STARTS['cq16-19'][1]").endsWith(" 균형 인수는 왼쪽 높이 − 오른쪽 높이다."));
+ assert.ok(run("PART_STARTS['cq18-5'][1]").endsWith(" 임계값에 닿으면 두 배에서 하나씩으로 바꾼다."));
+ assert.ok(run("PART_STARTS['cq18-12'][1]").endsWith(" 틀린 검사 자리 번호를 더하면 오류 자리다."));
+ assert.ok(run("PART_STARTS['cq22-3'][1]").endsWith(" 모든 결정자가 후보키면 BCNF다."));
  assert.deepEqual(Array.from(run("COMPUTER_EXAMPLES['cq04-18'].slice(1,3).map(s=>s.split('~')[0])")),['수평형(직접 표시)','수직형(번호 표시)']);
 }
 // 산술 오른쪽 이동의 두 부호를 비교하고 논리, 순환과 구분한다.
